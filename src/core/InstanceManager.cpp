@@ -1,6 +1,7 @@
 #include "InstanceManager.h"
 #include "Paths.h"
 #include "JsonStore.h"
+#include <QJsonObject>
 #include <QJsonArray>
 #include <QUuid>
 #include <QDateTime>

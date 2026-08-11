@@ -30,6 +30,12 @@ if(WIN32)
   target_sources(UmbrathelLauncher PRIVATE packaging/windows/app.rc)
 endif()
 
+if(APPLE)
+  set(ICNS_FILE ${CMAKE_SOURCE_DIR}/packaging/macos/app-icon.icns)
+  target_sources(UmbrathelLauncher PRIVATE ${ICNS_FILE})
+  set_source_files_properties(${ICNS_FILE} PROPERTIES MACOSX_PACKAGE_LOCATION "Resources")
+endif()
+
 target_link_libraries(UmbrathelLauncher PRIVATE
   Qt6::Widgets
   Qt6::Network
@@ -44,7 +50,12 @@ target_compile_definitions(UmbrathelLauncher PRIVATE
 
 set_target_properties(UmbrathelLauncher PROPERTIES
   WIN32_EXECUTABLE ON
-  MACOSX_BUNDLE OFF
+  MACOSX_BUNDLE $<BOOL:${APPLE}>
+  MACOSX_BUNDLE_BUNDLE_NAME "Umbrathel Launcher"
+  MACOSX_BUNDLE_GUI_IDENTIFIER "com.umbrathel.launcher"
+  MACOSX_BUNDLE_ICON_FILE "app-icon.icns"
+  MACOSX_BUNDLE_SHORT_VERSION_STRING "${PROJECT_VERSION}"
+  MACOSX_BUNDLE_BUNDLE_VERSION "${PROJECT_VERSION}"
 )
 
 if(WIN32)
@@ -54,6 +65,8 @@ if(WIN32)
   set(CPACK_NSIS_INSTALL_ROOT "$LOCALAPPDATA\\\\Programs")
   set(CPACK_NSIS_EXECUTABLES_DIRECTORY ".")
   set(CPACK_PACKAGE_INSTALL_DIRECTORY "UmbrathelLauncher")
+elseif(APPLE)
+  set(CPACK_GENERATOR "DragNDrop")
 elseif(UNIX)
   set(CPACK_GENERATOR "DEB;TGZ")
   set(CPACK_DEBIAN_PACKAGE_MAINTAINER "Umbrathel")

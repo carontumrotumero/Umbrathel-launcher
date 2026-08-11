@@ -1,6 +1,7 @@
 #include "Settings.h"
 #include "Paths.h"
 #include "JsonStore.h"
+#include <QJsonObject>
 
 Settings::Settings(QObject *parent) : QObject(parent) {
     load();

@@ -1,6 +1,7 @@
 #include "AccountManager.h"
 #include "Paths.h"
 #include "JsonStore.h"
+#include <QJsonObject>
 #include <QJsonArray>
 
 AccountManager::AccountManager(QObject *parent) : QObject(parent) {
