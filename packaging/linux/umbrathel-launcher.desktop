@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Umbrathel Launcher
+Comment=Launcher moderno de Minecraft con mods, shaders y resource packs
+Exec=UmbrathelLauncher
+Icon=umbrathel-launcher
+Categories=Game;
+Terminal=false
+StartupWMClass=UmbrathelLauncher
