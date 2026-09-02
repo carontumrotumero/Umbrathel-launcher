@@ -16,8 +16,13 @@ public:
     QString curseForgeApiKey() const { return m_curseForgeApiKey; }
     void setCurseForgeApiKey(const QString &k) { m_curseForgeApiKey = k; save(); }
 
-    QString microsoftClientId() const { return m_microsoftClientId; }
+    // ID que se usa en el login: el que puso el usuario, o el incluido en el build si no
+    // puso ninguno (ver DEFAULT_MS_CLIENT_ID en CMakeLists.txt).
+    QString microsoftClientId() const;
+    // Solo el override manual del usuario (para mostrar/editar en Ajustes).
+    QString userMicrosoftClientId() const { return m_microsoftClientId; }
     void setMicrosoftClientId(const QString &id) { m_microsoftClientId = id; save(); }
+    static bool hasBuiltInMicrosoftClientId();
 
     bool closeOnLaunch() const { return m_closeOnLaunch; }
     void setCloseOnLaunch(bool v) { m_closeOnLaunch = v; save(); }

@@ -3,8 +3,21 @@
 #include "JsonStore.h"
 #include <QJsonObject>
 
+#ifndef DEFAULT_MS_CLIENT_ID
+#define DEFAULT_MS_CLIENT_ID ""
+#endif
+
 Settings::Settings(QObject *parent) : QObject(parent) {
     load();
+}
+
+bool Settings::hasBuiltInMicrosoftClientId() {
+    return QString(DEFAULT_MS_CLIENT_ID).trimmed().size() > 0;
+}
+
+QString Settings::microsoftClientId() const {
+    if (!m_microsoftClientId.trimmed().isEmpty()) return m_microsoftClientId.trimmed();
+    return QString(DEFAULT_MS_CLIENT_ID);
 }
 
 void Settings::load() {

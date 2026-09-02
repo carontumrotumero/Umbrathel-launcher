@@ -42,10 +42,17 @@ target_link_libraries(Voxelix PRIVATE
   Qt6::Concurrent
 )
 
+# Client ID publico (no-secreto) de una app registrada en Azure AD para el login con
+# Microsoft. Se registra UNA sola vez por quien compila/distribuye el launcher (no por
+# cada usuario final) — ver README, seccion "Login con Microsoft". Un client_id de app
+# "publica" (sin secret) no es informacion sensible, por eso va compilado en el binario.
+set(VOXELIX_MS_CLIENT_ID "" CACHE STRING "Microsoft Azure AD public client ID para login")
+
 target_compile_definitions(Voxelix PRIVATE
   APP_VERSION="${PROJECT_VERSION}"
   APP_NAME="Voxelix"
   GITHUB_OWNER_REPO="carontumrotumero/Voxelix"
+  DEFAULT_MS_CLIENT_ID="${VOXELIX_MS_CLIENT_ID}"
 )
 
 set_target_properties(Voxelix PROPERTIES

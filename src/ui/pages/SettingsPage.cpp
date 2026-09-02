@@ -55,8 +55,10 @@ SettingsPage::SettingsPage(Settings *settings, GitHubUpdater *updater, QWidget *
     auto *msRow = new QWidget;
     auto *msLayout = new QHBoxLayout(msRow);
     msLayout->setContentsMargins(0, 0, 0, 0);
-    m_microsoftClientId = new QLineEdit(settings->microsoftClientId());
-    m_microsoftClientId->setPlaceholderText("Application (client) ID de tu app en Azure");
+    m_microsoftClientId = new QLineEdit(settings->userMicrosoftClientId());
+    m_microsoftClientId->setPlaceholderText(Settings::hasBuiltInMicrosoftClientId()
+                                                 ? "Usando el ID incluido en Voxelix (opcional: poner el tuyo)"
+                                                 : "Application (client) ID de tu app en Azure");
     auto *msHelpBtn = new QPushButton("Como obtener uno");
     msLayout->addWidget(m_microsoftClientId);
     msLayout->addWidget(msHelpBtn);
