@@ -81,6 +81,11 @@ void GameLauncher::launch(const Instance &instance, const ResolvedVersion &versi
     QDir().mkpath(Paths::instanceMinecraftDir(instance.id));
 
     QStringList jvmArgs;
+#if defined(Q_OS_MAC)
+    // macOS: AppKit/Cocoa (y por lo tanto GLFW) solo puede usarse desde el primer hilo
+    // del proceso, o LWJGL crashea al abrir la ventana con IllegalStateException.
+    jvmArgs << "-XstartOnFirstThread";
+#endif
     jvmArgs << QString("-Xmx%1M").arg(memoryMb);
     jvmArgs << QString("-Djava.library.path=%1").arg(nativesDir);
     jvmArgs << "-Dminecraft.launcher.brand=voxelix";

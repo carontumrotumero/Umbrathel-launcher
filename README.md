@@ -67,6 +67,15 @@ git tag v0.1.1
 git push origin v0.1.1
 ```
 
+## Java
+
+Voxelix usa el `java` del PATH del sistema (configurable en Ajustes → Ruta de Java si
+necesitas apuntar a otra instalacion). Se recomienda **Java 21 LTS** — versiones muy
+nuevas/no-LTS pueden romper el instalador de Forge (`NoClassDefFoundError` u otros
+errores de carga de clases); Voxelix detecta ese patron y te avisa en el mensaje de
+error. En macOS el lanzamiento del juego agrega `-XstartOnFirstThread` automaticamente
+(requisito de GLFW/LWJGL en ese SO).
+
 ## Limitaciones conocidas (MVP)
 
 - **Forge**: solo soporta el esquema de id moderno `<mc>-forge-<forge>` (1.13+). Forge

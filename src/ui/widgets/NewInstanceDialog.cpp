@@ -45,10 +45,10 @@ NewInstanceDialog::NewInstanceDialog(QWidget *parent) : QDialog(parent) {
     m_status->setWordWrap(true);
     layout->addWidget(m_status);
 
-    auto *buttons = new QDialogButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel);
-    connect(buttons, &QDialogButtonBox::accepted, this, &QDialog::accept);
-    connect(buttons, &QDialogButtonBox::rejected, this, &QDialog::reject);
-    layout->addWidget(buttons);
+    m_buttons = new QDialogButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel);
+    connect(m_buttons, &QDialogButtonBox::accepted, this, &NewInstanceDialog::tryAccept);
+    connect(m_buttons, &QDialogButtonBox::rejected, this, &QDialog::reject);
+    layout->addWidget(m_buttons);
 
     connect(m_showSnapshots, &QCheckBox::toggled, this, &NewInstanceDialog::refreshMcVersions);
     connect(m_vanilla, &QRadioButton::toggled, this, &NewInstanceDialog::onLoaderChanged);
@@ -70,10 +70,6 @@ void NewInstanceDialog::refreshMcVersions() {
 }
 
 QString NewInstanceDialog::loaderVersion() const {
-    if (m_forge->isChecked()) {
-        QVariant data = m_loaderVersion->currentData();
-        return data.isValid() ? data.toString() : m_loaderVersion->currentText();
-    }
     return m_loaderVersion->currentText();
 }
 
@@ -90,25 +86,47 @@ void NewInstanceDialog::onLoaderChanged() {
 
 void NewInstanceDialog::refreshLoaderVersions() {
     m_loaderVersion->clear();
+    m_status->clear();
     if (m_mcVersion->currentText().isEmpty()) return;
 
     if (m_fabric->isChecked()) {
-        m_fabricApi.fetchLoaderVersions(m_mcVersion->currentText(),
-                                         [this](bool ok, const QStringList &versions, const QString &err) {
-                                             if (ok)
-                                                 m_loaderVersion->addItems(versions);
-                                             else
-                                                 m_status->setText("Fabric: " + err);
-                                         });
+        const QString mcVersion = m_mcVersion->currentText();
+        m_fabricApi.fetchLoaderVersions(mcVersion, [this, mcVersion](bool ok, const QStringList &versions,
+                                                                       const QString &err) {
+            if (mcVersion != m_mcVersion->currentText() || !m_fabric->isChecked()) return; // el usuario ya cambio de seleccion
+            if (!ok) {
+                m_status->setText("Fabric: " + err);
+            } else if (versions.isEmpty()) {
+                m_status->setText(QString("Fabric no publica versiones para Minecraft %1").arg(mcVersion));
+            } else {
+                m_loaderVersion->addItems(versions);
+            }
+        });
     } else if (m_forge->isChecked()) {
-        m_forgeApi.fetchVersionsFor(m_mcVersion->currentText(), [this](bool ok, const QString &recommended,
-                                                                         const QString &latest, const QString &err) {
+        const QString mcVersion = m_mcVersion->currentText();
+        m_forgeApi.fetchVersionsFor(mcVersion, [this, mcVersion](bool ok, const QStringList &versions,
+                                                                    const QString &err) {
+            if (mcVersion != m_mcVersion->currentText() || !m_forge->isChecked()) return;
             if (!ok) {
                 m_status->setText("Forge: " + err);
-                return;
+            } else if (versions.isEmpty()) {
+                m_status->setText(QString("Forge no publica versiones para Minecraft %1").arg(mcVersion));
+            } else {
+                m_loaderVersion->addItems(versions);
             }
-            if (!recommended.isEmpty()) m_loaderVersion->addItem(recommended + " (recomendada)", recommended);
-            if (!latest.isEmpty() && latest != recommended) m_loaderVersion->addItem(latest + " (ultima)", latest);
         });
     }
+}
+
+void NewInstanceDialog::tryAccept() {
+    if (instanceName().isEmpty() || mcVersion().isEmpty()) {
+        m_status->setText("Ingresa un nombre y elegi una version de Minecraft");
+        return;
+    }
+    if (loader() != ModLoader::Vanilla && loaderVersion().isEmpty()) {
+        m_status->setText("Todavia no hay una version de loader elegida — esperá a que cargue o probá otra "
+                           "version de Minecraft");
+        return;
+    }
+    accept();
 }

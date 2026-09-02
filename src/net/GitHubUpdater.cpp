@@ -4,10 +4,10 @@
 #include <QJsonDocument>
 #include <QJsonObject>
 #include <QJsonArray>
-#include <QStandardPaths>
 #include <QDir>
 #include <QFile>
 #include <QVersionNumber>
+#include "../core/Paths.h"
 
 #ifndef APP_VERSION
 #define APP_VERSION "0.0.0"
@@ -81,7 +81,7 @@ void GitHubUpdater::downloadAndInstall(const QString &assetUrl, const QString &a
         emit error("No hay instalador disponible para esta plataforma en el ultimo release");
         return;
     }
-    QString destDir = QStandardPaths::writableLocation(QStandardPaths::TempLocation) + "/voxelix-update";
+    QString destDir = Paths::dataRoot() + "/updates";
     QDir().mkpath(destDir);
     QString destPath = destDir + "/" + assetName;
 

@@ -5,6 +5,7 @@
 #include <QRadioButton>
 #include <QCheckBox>
 #include <QLabel>
+#include <QDialogButtonBox>
 #include "../../core/Instance.h"
 #include "../../net/MojangApi.h"
 #include "../../net/FabricApi.h"
@@ -24,6 +25,7 @@ private:
     void refreshMcVersions();
     void onLoaderChanged();
     void refreshLoaderVersions();
+    void tryAccept();
 
     QLineEdit *m_name;
     QComboBox *m_mcVersion;
@@ -33,6 +35,7 @@ private:
     QRadioButton *m_forge;
     QComboBox *m_loaderVersion;
     QLabel *m_status;
+    QDialogButtonBox *m_buttons;
 
     MojangApi m_mojang;
     FabricApi m_fabricApi;

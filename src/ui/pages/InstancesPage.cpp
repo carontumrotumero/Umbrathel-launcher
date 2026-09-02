@@ -167,6 +167,13 @@ void InstancesPage::onLaunch() {
         }
 
         if (instCopy.loader == ModLoader::Forge) {
+            if (instCopy.loaderVersion.trimmed().isEmpty()) {
+                setBusy(false);
+                QMessageBox::warning(this, "Falta version de Forge",
+                                      "Esta instancia no tiene una version de Forge asignada. Elimina y crea de "
+                                      "nuevo la instancia eligiendo una version del loader.");
+                return;
+            }
             setBusy(true, "Instalando Forge...");
             auto *forge = new ForgeInstaller(this);
             connect(forge, &ForgeInstaller::stage, this, [this](const QString &s) { m_statusLabel->setText(s); });
