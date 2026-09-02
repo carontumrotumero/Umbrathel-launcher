@@ -5,31 +5,40 @@
 #include <QDesktopServices>
 #include <QApplication>
 #include <QClipboard>
+#include <QIcon>
+#include <QSize>
 
 AccountsPage::AccountsPage(AccountManager *accounts, QWidget *parent) : QWidget(parent), m_accounts(accounts) {
     auto *layout = new QVBoxLayout(this);
-    layout->setContentsMargins(24, 24, 24, 24);
-    layout->setSpacing(12);
+    layout->setContentsMargins(28, 24, 28, 24);
+    layout->setSpacing(14);
 
     auto *title = new QLabel("Cuentas de Microsoft");
-    title->setStyleSheet("font-size: 20px; font-weight: 600;");
+    title->setObjectName("pageTitle");
     layout->addWidget(title);
 
-    m_loginBtn = new QPushButton("Iniciar sesion con Microsoft");
+    m_loginBtn = new QPushButton(QIcon(":/icons/accent/accounts.svg"), "  Iniciar sesion con Microsoft");
+    m_loginBtn->setProperty("accent", true);
+    m_loginBtn->setCursor(Qt::PointingHandCursor);
+    m_loginBtn->setMinimumHeight(36);
     connect(m_loginBtn, &QPushButton::clicked, this, &AccountsPage::startLogin);
     layout->addWidget(m_loginBtn);
 
     m_status = new QLabel;
     m_status->setWordWrap(true);
     m_status->setTextInteractionFlags(Qt::TextSelectableByMouse);
+    m_status->setObjectName("pageSubtitle");
     layout->addWidget(m_status);
 
     m_list = new QListWidget;
+    m_list->setIconSize(QSize(22, 22));
     layout->addWidget(m_list, 1);
 
     auto *btnRow = new QHBoxLayout;
+    btnRow->setSpacing(8);
     auto *setActiveBtn = new QPushButton("Usar esta cuenta");
-    auto *removeBtn = new QPushButton("Eliminar");
+    auto *removeBtn = new QPushButton(QIcon(":/icons/trash.svg"), "  Eliminar");
+    removeBtn->setProperty("danger", true);
     btnRow->addWidget(setActiveBtn);
     btnRow->addWidget(removeBtn);
     btnRow->addStretch();
@@ -57,7 +66,8 @@ void AccountsPage::refreshList() {
     m_list->clear();
     for (const auto &a : m_accounts->accounts()) {
         const bool active = a.uuid == m_accounts->activeId();
-        auto *item = new QListWidgetItem(active ? QString("%1  (activa)").arg(a.username) : a.username);
+        auto *item = new QListWidgetItem(QIcon(active ? ":/icons/accent/accounts.svg" : ":/icons/accounts.svg"),
+                                          active ? QString("%1  ·  activa").arg(a.username) : a.username);
         item->setData(Qt::UserRole, a.uuid);
         m_list->addItem(item);
     }

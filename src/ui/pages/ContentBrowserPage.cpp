@@ -2,6 +2,8 @@
 #include <QVBoxLayout>
 #include <QHBoxLayout>
 #include <QMessageBox>
+#include <QIcon>
+#include <QSize>
 
 static QString kindTitle(const QString &kind) {
     if (kind == "shader") return "Shaders";
@@ -9,27 +11,45 @@ static QString kindTitle(const QString &kind) {
     return "Mods";
 }
 
+static QString kindIconFile(const QString &kind) {
+    if (kind == "shader") return "shaders";
+    if (kind == "resourcepack") return "resourcepacks";
+    return "mods";
+}
+
 ContentBrowserPage::ContentBrowserPage(const QString &kind, InstanceManager *instances, ContentManager *content,
                                         Settings *settings, QWidget *parent)
     : QWidget(parent), m_kind(kind), m_instances(instances), m_content(content), m_settings(settings) {
     auto *layout = new QVBoxLayout(this);
-    layout->setContentsMargins(24, 24, 24, 24);
-    layout->setSpacing(12);
+    layout->setContentsMargins(28, 24, 28, 24);
+    layout->setSpacing(14);
 
+    auto *titleRow = new QHBoxLayout;
+    titleRow->setSpacing(10);
+    auto *titleIcon = new QLabel;
+    titleIcon->setPixmap(
+        QIcon(QString(":/icons/accent/%1.svg").arg(kindIconFile(kind))).pixmap(22, 22));
     auto *title = new QLabel(kindTitle(kind));
-    title->setStyleSheet("font-size: 20px; font-weight: 600;");
-    layout->addWidget(title);
+    title->setObjectName("pageTitle");
+    titleRow->addWidget(titleIcon);
+    titleRow->addWidget(title);
+    titleRow->addStretch();
+    layout->addLayout(titleRow);
 
     auto *topRow = new QHBoxLayout;
+    topRow->setSpacing(8);
     m_instanceCombo = new QComboBox;
+    m_instanceCombo->setMinimumWidth(160);
     m_providerCombo = new QComboBox;
     m_providerCombo->addItem("Modrinth", "modrinth");
     m_providerCombo->addItem("CurseForge", "curseforge");
     m_searchBox = new QLineEdit;
     m_searchBox->setPlaceholderText(QString("Buscar %1...").arg(kindTitle(kind).toLower()));
-    auto *searchBtn = new QPushButton("Buscar");
+    auto *searchBtn = new QPushButton(QIcon(":/icons/search.svg"), "  Buscar");
 
-    topRow->addWidget(new QLabel("Instancia:"));
+    auto *instLabel = new QLabel("Instancia:");
+    instLabel->setObjectName("pageSubtitle");
+    topRow->addWidget(instLabel);
     topRow->addWidget(m_instanceCombo);
     topRow->addWidget(m_providerCombo);
     topRow->addWidget(m_searchBox, 1);
@@ -37,9 +57,12 @@ ContentBrowserPage::ContentBrowserPage(const QString &kind, InstanceManager *ins
     layout->addLayout(topRow);
 
     m_results = new QListWidget;
+    m_results->setIconSize(QSize(28, 28));
     layout->addWidget(m_results, 1);
 
-    auto *installBtn = new QPushButton(QString("Instalar en instancia seleccionada"));
+    auto *installBtn = new QPushButton(QIcon(":/icons/accent/download.svg"), "  Instalar en instancia seleccionada");
+    installBtn->setProperty("accent", true);
+    installBtn->setCursor(Qt::PointingHandCursor);
     layout->addWidget(installBtn);
 
     m_status = new QLabel;
@@ -89,6 +112,7 @@ void ContentBrowserPage::onSearch() {
         for (int i = 0; i < results.size(); ++i) {
             const auto &r = results[i];
             auto *item = new QListWidgetItem(
+                QIcon(QString(":/icons/%1.svg").arg(kindIconFile(m_kind))),
                 QString("%1  —  %2  (%3 descargas)").arg(r.name, r.author).arg(r.downloads));
             item->setToolTip(r.description);
             item->setData(Qt::UserRole, i);

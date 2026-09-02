@@ -49,6 +49,11 @@ void GitHubUpdater::checkForUpdates() {
     auto *reply = m_nam.get(req);
     connect(reply, &QNetworkReply::finished, this, [this, reply]() {
         reply->deleteLater();
+        const int status = reply->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt();
+        if (status == 404) {
+            emit upToDate(); // repo sin releases publicados todavia
+            return;
+        }
         if (reply->error() != QNetworkReply::NoError) {
             emit error(reply->errorString());
             return;

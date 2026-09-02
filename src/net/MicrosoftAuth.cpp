@@ -164,7 +164,7 @@ void MicrosoftAuth::authenticateXsts(const QString &xblToken, const QString &uhs
         reply->deleteLater();
         auto obj = QJsonDocument::fromJson(reply->readAll()).object();
         if (reply->error() != QNetworkReply::NoError) {
-            int xErr = static_cast<int>(obj["XErr"].toDouble());
+            qint64 xErr = static_cast<qint64>(obj["XErr"].toDouble());
             QString msg = "Fallo autenticacion XSTS";
             if (xErr == 2148916233) msg = "Esta cuenta Microsoft no tiene perfil de Xbox. Cree uno en xbox.com";
             else if (xErr == 2148916235) msg = "Xbox Live no esta disponible en tu region";

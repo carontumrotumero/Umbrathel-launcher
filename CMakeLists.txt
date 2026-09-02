@@ -50,13 +50,18 @@ target_compile_definitions(UmbrathelLauncher PRIVATE
 
 set_target_properties(UmbrathelLauncher PROPERTIES
   WIN32_EXECUTABLE ON
-  MACOSX_BUNDLE $<BOOL:${APPLE}>
-  MACOSX_BUNDLE_BUNDLE_NAME "Umbrathel Launcher"
-  MACOSX_BUNDLE_GUI_IDENTIFIER "com.umbrathel.launcher"
-  MACOSX_BUNDLE_ICON_FILE "app-icon.icns"
-  MACOSX_BUNDLE_SHORT_VERSION_STRING "${PROJECT_VERSION}"
-  MACOSX_BUNDLE_BUNDLE_VERSION "${PROJECT_VERSION}"
 )
+
+if(APPLE)
+  set_target_properties(UmbrathelLauncher PROPERTIES
+    MACOSX_BUNDLE ON
+    MACOSX_BUNDLE_BUNDLE_NAME "Umbrathel Launcher"
+    MACOSX_BUNDLE_GUI_IDENTIFIER "com.umbrathel.launcher"
+    MACOSX_BUNDLE_ICON_FILE "app-icon.icns"
+    MACOSX_BUNDLE_SHORT_VERSION_STRING "${PROJECT_VERSION}"
+    MACOSX_BUNDLE_BUNDLE_VERSION "${PROJECT_VERSION}"
+  )
+endif()
 
 if(WIN32)
   set(CPACK_GENERATOR "NSIS;ZIP")

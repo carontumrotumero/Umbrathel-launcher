@@ -2,6 +2,7 @@
 #include <QWidget>
 #include <QLabel>
 #include <QPushButton>
+#include <QListWidget>
 #include "../../core/AccountManager.h"
 #include "../../core/InstanceManager.h"
 
@@ -19,5 +20,6 @@ private:
     AccountManager *m_accounts;
     InstanceManager *m_instances;
     QLabel *m_greeting;
-    QLabel *m_recent;
+    QLabel *m_avatarDot;
+    QListWidget *m_recent;
 };

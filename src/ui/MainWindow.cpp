@@ -7,29 +7,69 @@
 #include <QHBoxLayout>
 #include <QVBoxLayout>
 #include <QWidget>
+#include <QPixmap>
+#include <QSize>
+#include <QFrame>
 
 #ifndef APP_NAME
 #define APP_NAME "Umbrathel Launcher"
 #endif
 
+static QListWidgetItem *addNavItem(QListWidget *list, const QString &iconName, const QString &text) {
+    auto *item = new QListWidgetItem(QIcon(QString(":/icons/%1.svg").arg(iconName)), text);
+    list->addItem(item);
+    return item;
+}
+
 MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent) {
     setWindowTitle(APP_NAME);
-    resize(1100, 720);
+    resize(1180, 740);
+    setMinimumSize(920, 600);
 
     auto *central = new QWidget;
+    central->setObjectName("rootShell");
     auto *root = new QHBoxLayout(central);
     root->setContentsMargins(0, 0, 0, 0);
     root->setSpacing(0);
 
+    auto *sidebarPanel = new QWidget;
+    sidebarPanel->setObjectName("sidebarPanel");
+    sidebarPanel->setFixedWidth(212);
+    auto *sidebarLayout = new QVBoxLayout(sidebarPanel);
+    sidebarLayout->setContentsMargins(18, 20, 18, 16);
+    sidebarLayout->setSpacing(14);
+
+    auto *brandRow = new QHBoxLayout;
+    brandRow->setSpacing(10);
+    auto *brandIcon = new QLabel;
+    brandIcon->setPixmap(QPixmap(":/icons/app-icon.png")
+                              .scaled(34, 34, Qt::KeepAspectRatio, Qt::SmoothTransformation));
+    auto *brandText = new QVBoxLayout;
+    brandText->setSpacing(0);
+    auto *brandTitle = new QLabel("Umbrathel");
+    brandTitle->setObjectName("brandTitle");
+    auto *brandSubtitle = new QLabel("LAUNCHER");
+    brandSubtitle->setObjectName("brandSubtitle");
+    brandText->addWidget(brandTitle);
+    brandText->addWidget(brandSubtitle);
+    brandRow->addWidget(brandIcon);
+    brandRow->addLayout(brandText);
+    brandRow->addStretch();
+    sidebarLayout->addLayout(brandRow);
+
     m_sidebar = new QListWidget;
-    m_sidebar->setFixedWidth(180);
-    m_sidebar->addItem("Inicio");
-    m_sidebar->addItem("Instancias");
-    m_sidebar->addItem("Mods");
-    m_sidebar->addItem("Shaders");
-    m_sidebar->addItem("Resource Packs");
-    m_sidebar->addItem("Cuentas");
-    m_sidebar->addItem("Ajustes");
+    m_sidebar->setObjectName("sidebar");
+    m_sidebar->setIconSize(QSize(18, 18));
+    m_sidebar->setFrameShape(QFrame::NoFrame);
+    m_sidebar->setVerticalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
+    addNavItem(m_sidebar, "home", "Inicio");
+    addNavItem(m_sidebar, "instances", "Instancias");
+    addNavItem(m_sidebar, "mods", "Mods");
+    addNavItem(m_sidebar, "shaders", "Shaders");
+    addNavItem(m_sidebar, "resourcepacks", "Resource Packs");
+    addNavItem(m_sidebar, "accounts", "Cuentas");
+    addNavItem(m_sidebar, "settings", "Ajustes");
+    sidebarLayout->addWidget(m_sidebar, 1);
 
     auto *rightPane = new QWidget;
     auto *rightLayout = new QVBoxLayout(rightPane);
@@ -37,14 +77,14 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent) {
     rightLayout->setSpacing(0);
 
     m_updateBanner = new QLabel;
-    m_updateBanner->setStyleSheet("background: #2d6a4f; color: white; padding: 6px 12px;");
+    m_updateBanner->setObjectName("updateBanner");
     m_updateBanner->setVisible(false);
     rightLayout->addWidget(m_updateBanner);
 
     m_stack = new QStackedWidget;
     rightLayout->addWidget(m_stack, 1);
 
-    root->addWidget(m_sidebar);
+    root->addWidget(sidebarPanel);
     root->addWidget(rightPane, 1);
     setCentralWidget(central);
 
@@ -72,7 +112,7 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent) {
 
     connect(&m_updater, &GitHubUpdater::updateAvailable, this,
             [this](const QString &version, const QString &, const QString &, const QString &) {
-                m_updateBanner->setText(QString("Hay una nueva version disponible: v%1  —  revisa Ajustes")
+                m_updateBanner->setText(QString("✨  Hay una nueva version disponible: v%1 — revisa Ajustes")
                                              .arg(version));
                 m_updateBanner->setVisible(true);
             });

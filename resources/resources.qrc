@@ -14,5 +14,21 @@
     <file alias="trash.svg">icons/trash.svg</file>
     <file alias="refresh.svg">icons/refresh.svg</file>
     <file alias="play.svg">icons/play.svg</file>
+    <file alias="accent/home.svg">icons/accent/home.svg</file>
+    <file alias="accent/instances.svg">icons/accent/instances.svg</file>
+    <file alias="accent/mods.svg">icons/accent/mods.svg</file>
+    <file alias="accent/shaders.svg">icons/accent/shaders.svg</file>
+    <file alias="accent/resourcepacks.svg">icons/accent/resourcepacks.svg</file>
+    <file alias="accent/accounts.svg">icons/accent/accounts.svg</file>
+    <file alias="accent/settings.svg">icons/accent/settings.svg</file>
+    <file alias="accent/play.svg">icons/accent/play.svg</file>
+    <file alias="accent/download.svg">icons/accent/download.svg</file>
+    <file alias="accent/search.svg">icons/accent/search.svg</file>
+    <file alias="accent/folder.svg">icons/accent/folder.svg</file>
+    <file alias="accent/trash.svg">icons/accent/trash.svg</file>
+    <file alias="accent/refresh.svg">icons/accent/refresh.svg</file>
+  </qresource>
+  <qresource prefix="/theme">
+    <file alias="dark.qss">theme/dark.qss</file>
   </qresource>
 </RCC>

@@ -10,23 +10,29 @@
 #include <QDesktopServices>
 #include <QUrl>
 #include <QDateTime>
+#include <QIcon>
+#include <QSize>
 
 InstancesPage::InstancesPage(InstanceManager *instances, AccountManager *accounts, Settings *settings,
                               QWidget *parent)
     : QWidget(parent), m_instances(instances), m_accounts(accounts), m_settings(settings) {
     auto *layout = new QVBoxLayout(this);
-    layout->setContentsMargins(24, 24, 24, 24);
-    layout->setSpacing(12);
+    layout->setContentsMargins(28, 24, 28, 24);
+    layout->setSpacing(14);
 
     auto *title = new QLabel("Instancias");
-    title->setStyleSheet("font-size: 20px; font-weight: 600;");
+    title->setObjectName("pageTitle");
     layout->addWidget(title);
 
     auto *topRow = new QHBoxLayout;
-    auto *newBtn = new QPushButton("Nueva instancia");
-    m_launchBtn = new QPushButton("Jugar");
-    auto *deleteBtn = new QPushButton("Eliminar");
-    auto *folderBtn = new QPushButton("Abrir carpeta");
+    topRow->setSpacing(8);
+    auto *newBtn = new QPushButton(QIcon(":/icons/instances.svg"), "  Nueva instancia");
+    m_launchBtn = new QPushButton(QIcon(":/icons/accent/play.svg"), "  Jugar");
+    m_launchBtn->setProperty("accent", true);
+    m_launchBtn->setCursor(Qt::PointingHandCursor);
+    auto *deleteBtn = new QPushButton(QIcon(":/icons/trash.svg"), "  Eliminar");
+    deleteBtn->setProperty("danger", true);
+    auto *folderBtn = new QPushButton(QIcon(":/icons/folder.svg"), "  Abrir carpeta");
     topRow->addWidget(newBtn);
     topRow->addWidget(m_launchBtn);
     topRow->addWidget(deleteBtn);
@@ -36,6 +42,7 @@ InstancesPage::InstancesPage(InstanceManager *instances, AccountManager *account
 
     auto *splitter = new QSplitter(Qt::Vertical);
     m_list = new QListWidget;
+    m_list->setIconSize(QSize(20, 20));
     m_log = new QPlainTextEdit;
     m_log->setReadOnly(true);
     m_log->setMaximumBlockCount(5000);
@@ -80,7 +87,7 @@ void InstancesPage::refreshList() {
     m_list->clear();
     for (const auto &inst : m_instances->instances()) {
         QString label = QString("%1  —  %2 %3").arg(inst.name, inst.mcVersion, modLoaderToString(inst.loader));
-        auto *item = new QListWidgetItem(label);
+        auto *item = new QListWidgetItem(QIcon(":/icons/instances.svg"), label);
         item->setData(Qt::UserRole, inst.id);
         m_list->addItem(item);
     }

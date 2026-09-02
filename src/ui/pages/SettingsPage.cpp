@@ -5,6 +5,7 @@
 #include <QPushButton>
 #include <QFileDialog>
 #include <QDesktopServices>
+#include <QIcon>
 
 #ifndef APP_VERSION
 #define APP_VERSION "0.0.0"
@@ -13,11 +14,11 @@
 SettingsPage::SettingsPage(Settings *settings, GitHubUpdater *updater, QWidget *parent)
     : QWidget(parent), m_settings(settings), m_updater(updater) {
     auto *layout = new QVBoxLayout(this);
-    layout->setContentsMargins(24, 24, 24, 24);
+    layout->setContentsMargins(28, 24, 28, 24);
     layout->setSpacing(16);
 
     auto *title = new QLabel("Ajustes");
-    title->setStyleSheet("font-size: 20px; font-weight: 600;");
+    title->setObjectName("pageTitle");
     layout->addWidget(title);
 
     auto *form = new QFormLayout;
@@ -66,8 +67,11 @@ SettingsPage::SettingsPage(Settings *settings, GitHubUpdater *updater, QWidget *
     layout->addLayout(form);
 
     auto *updateRow = new QHBoxLayout;
-    auto *checkBtn = new QPushButton("Buscar actualizaciones");
+    auto *checkBtn = new QPushButton(QIcon(":/icons/accent/refresh.svg"), "  Buscar actualizaciones");
+    checkBtn->setProperty("accent", true);
+    checkBtn->setCursor(Qt::PointingHandCursor);
     m_updateStatus = new QLabel(QString("Version actual: %1").arg(APP_VERSION));
+    m_updateStatus->setObjectName("pageSubtitle");
     updateRow->addWidget(checkBtn);
     updateRow->addWidget(m_updateStatus, 1);
     layout->addLayout(updateRow);

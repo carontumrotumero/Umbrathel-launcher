@@ -1,56 +1,46 @@
 #!/usr/bin/env python3
-"""Rasteriza resources/icons/app-icon.svg a PNG/ICO. Se corre en CI antes de cmake
-porque AUTORCC necesita que app-icon.png ya exista en disco al momento del build."""
+"""Rasteriza resources/icons/app-icon.svg a PNG/ICO/ICNS. Se corre en CI antes de cmake
+porque AUTORCC/CMake necesitan que estos archivos ya existan en disco al momento del build."""
 import io
 import os
+import subprocess
 
 import cairosvg
-from PIL import Image, ImageDraw
+from PIL import Image
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SVG_PATH = os.path.join(ROOT, "resources", "icons", "app-icon.svg")
 PNG_PATH = os.path.join(ROOT, "resources", "icons", "app-icon.png")
 ICO_PATH = os.path.join(ROOT, "packaging", "windows", "app.ico")
+ICONSET_DIR = "/tmp/UmbrathelAppIcon.iconset"
+ICNS_PATH = os.path.join(ROOT, "packaging", "macos", "app-icon.icns")
 
-BG_COLOR = (91, 62, 219, 255)  # accent morado
-SIZE = 512
-PADDING = 96
-
-
-def build_icon():
-    glyph_png = cairosvg.svg2png(url=SVG_PATH, output_width=SIZE - PADDING * 2,
-                                  output_height=SIZE - PADDING * 2)
-    glyph = Image.open(io.BytesIO(glyph_png)).convert("RGBA")
-
-    # el glyph de reicon es negro -> lo pintamos blanco para que resalte sobre el fondo
-    r, g, b, a = glyph.split()
-    white = Image.new("RGBA", glyph.size, (255, 255, 255, 255))
-    white.putalpha(a)
-    glyph = white
-
-    canvas = Image.new("RGBA", (SIZE, SIZE), (0, 0, 0, 0))
-    mask = Image.new("L", (SIZE, SIZE), 0)
-    draw = ImageDraw.Draw(mask)
-    radius = SIZE // 5
-    draw.rounded_rectangle([0, 0, SIZE, SIZE], radius=radius, fill=255)
-
-    bg = Image.new("RGBA", (SIZE, SIZE), BG_COLOR)
-    canvas.paste(bg, (0, 0), mask)
-    canvas.alpha_composite(glyph, (PADDING, PADDING))
-    return canvas
+SIZE = 1024
 
 
 def main():
     os.makedirs(os.path.dirname(PNG_PATH), exist_ok=True)
     os.makedirs(os.path.dirname(ICO_PATH), exist_ok=True)
+    os.makedirs(os.path.dirname(ICNS_PATH), exist_ok=True)
 
-    icon = build_icon()
+    png_bytes = cairosvg.svg2png(url=SVG_PATH, output_width=SIZE, output_height=SIZE)
+    icon = Image.open(io.BytesIO(png_bytes)).convert("RGBA")
+
     icon.resize((256, 256), Image.LANCZOS).save(PNG_PATH)
 
     sizes = [(16, 16), (32, 32), (48, 48), (128, 128), (256, 256)]
     icon.save(ICO_PATH, sizes=sizes)
     print(f"OK -> {PNG_PATH}")
     print(f"OK -> {ICO_PATH}")
+
+    if os.path.exists("/usr/bin/iconutil"):
+        os.makedirs(ICONSET_DIR, exist_ok=True)
+        for s in (16, 32, 64, 128, 256, 512, 1024):
+            icon.resize((s, s), Image.LANCZOS).save(f"{ICONSET_DIR}/icon_{s}x{s}.png")
+            if s <= 512:
+                icon.resize((s * 2, s * 2), Image.LANCZOS).save(f"{ICONSET_DIR}/icon_{s}x{s}@2x.png")
+        subprocess.run(["iconutil", "-c", "icns", ICONSET_DIR, "-o", ICNS_PATH], check=True)
+        print(f"OK -> {ICNS_PATH}")
 
 
 if __name__ == "__main__":
