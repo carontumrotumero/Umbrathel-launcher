@@ -27,21 +27,24 @@ cmake --build build --config Release
 cd build && cpack -C Release
 ```
 
-## Login con Microsoft — configurar tu Client ID
+## Login con Microsoft — Client ID
 
-El launcher necesita un **Microsoft Client ID propio y gratuito** para el login (device
-code + Xbox Live). Es un registro de 2 minutos, una vez:
+Voxelix trae compilado por defecto el Client ID publico de
+[Prism Launcher](https://github.com/PrismLauncher/PrismLauncher) (`c36a9fb6-4f2a-...`),
+que ese proyecto comparte explicitamente en su propio `CMakeLists.txt` para que forks y
+builds de terceros lo usen mientras no registran uno propio ("By using this key in your
+builds you accept the [terms of use](https://learn.microsoft.com/en-us/legal/microsoft-identity-platform/terms-of-use)").
+Gracias a eso el login funciona de entrada, sin que nadie tenga que tocar Azure.
 
-1. Anda a [Azure Portal → App registrations → New registration](https://portal.azure.com/#view/Microsoft_AAD_RegisteredApps/CreateApplicationBlade).
-2. Nombre: cualquiera (ej. "Voxelix"). En **Supported account types** elegi
-   *"Personal Microsoft accounts only"*. No hace falta Redirect URI.
-3. Creada la app, andá a **Authentication → Advanced settings** y activa
-   **"Allow public client flows"** → Yes → Guardar.
-4. Copia el **Application (client) ID** de la pantalla Overview.
-5. Pegalo en Voxelix → Ajustes → Microsoft Client ID.
-
-Sin esto, el boton de login en Cuentas explica el mismo paso a paso y no intenta pegarle
-a la red con un ID invalido.
+Registrar uno propio para Voxelix requiere: una cuenta Microsoft con un tenant de Azure
+AD real (las cuentas personales sin tenant no pueden crear app registrations — hay que
+crear una suscripcion de Azure gratuita, que pide verificacion con tarjeta aunque no
+cobra nada) y, ademas, pasar la
+[revision manual de Microsoft](https://aka.ms/mce-reviewappid) para habilitar el scope
+de Minecraft/Xbox (`XboxLive.signin`) en la app nueva — sin esa aprobacion el login pasa
+por Microsoft/Xbox pero falla al final contra `api.minecraftservices.com`. Si en algun
+momento se consigue uno propio, se reemplaza en `CMakeLists.txt`
+(`VOXELIX_MS_CLIENT_ID`) o via Ajustes → Microsoft Client ID (override sin recompilar).
 
 ## CurseForge (opcional)
 

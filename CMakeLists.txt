@@ -46,7 +46,15 @@ target_link_libraries(Voxelix PRIVATE
 # Microsoft. Se registra UNA sola vez por quien compila/distribuye el launcher (no por
 # cada usuario final) — ver README, seccion "Login con Microsoft". Un client_id de app
 # "publica" (sin secret) no es informacion sensible, por eso va compilado en el binario.
-set(VOXELIX_MS_CLIENT_ID "" CACHE STRING "Microsoft Azure AD public client ID para login")
+#
+# Default temporal: el client ID publico de Prism Launcher, compartido explicitamente
+# por su propio proyecto para que forks/builds de terceros lo usen mientras no tengan
+# el suyo ("By using this key in your builds you accept the terms of use laid down in
+# https://learn.microsoft.com/en-us/legal/microsoft-identity-platform/terms-of-use" —
+# ver CMakeLists.txt de github.com/PrismLauncher/PrismLauncher). Recomendado: reemplazar
+# por un client ID propio de Voxelix cuando sea viable registrar uno (ver README).
+set(VOXELIX_MS_CLIENT_ID "c36a9fb6-4f2a-41ff-90bd-ae7cc92031eb" CACHE STRING
+    "Microsoft Azure AD public client ID para login")
 
 target_compile_definitions(Voxelix PRIVATE
   APP_VERSION="${PROJECT_VERSION}"
