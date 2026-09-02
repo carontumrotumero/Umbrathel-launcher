@@ -118,9 +118,62 @@ void CurseForgeApi::getVersions(const QString &projectId, const QString &kind, c
             cv.size = static_cast<qint64>(fo["fileLength"].toDouble());
             cv.datePublished = fo["fileDate"].toString();
             for (const auto &gv : fo["gameVersions"].toArray()) cv.mcVersions << gv.toString();
+
+            // relationType de CurseForge: 1=EmbeddedLibrary 2=Optional 3=Required 4=Tool
+            // 5=Incompatible 6=Include. Solo nos interesan 2 y 3 para auto-instalar.
+            for (const auto &d : fo["dependencies"].toArray()) {
+                auto depObj = d.toObject();
+                int relationType = depObj["relationType"].toInt();
+                if (relationType != 2 && relationType != 3) continue;
+                ContentDependency dep;
+                dep.projectId = QString::number(static_cast<qint64>(depObj["modId"].toDouble()));
+                dep.type = relationType == 3 ? "required" : "optional";
+                if (!dep.projectId.isEmpty()) cv.dependencies.append(dep);
+            }
+
             versions.append(cv);
         }
         cb(true, versions, {});
+    });
+}
+
+void CurseForgeApi::getProjectsByIds(const QStringList &ids, ProjectsCallback cb) {
+    if (!hasApiKey()) {
+        cb(false, {}, "Falta configurar la API key de CurseForge en Ajustes");
+        return;
+    }
+    if (ids.isEmpty()) {
+        cb(true, {}, {});
+        return;
+    }
+    QJsonArray modIds;
+    for (const auto &id : ids) modIds.append(id.toLongLong());
+    QJsonObject body{{"modIds", modIds}};
+
+    QNetworkRequest req(QUrl(QString("%1/mods").arg(kBase)));
+    req.setRawHeader("x-api-key", m_apiKey.toUtf8());
+    req.setRawHeader("Accept", "application/json");
+    req.setHeader(QNetworkRequest::ContentTypeHeader, "application/json");
+
+    auto *reply = m_nam.post(req, QJsonDocument(body).toJson());
+    connect(reply, &QNetworkReply::finished, this, [reply, cb]() {
+        reply->deleteLater();
+        if (reply->error() != QNetworkReply::NoError) {
+            cb(false, {}, reply->errorString());
+            return;
+        }
+        auto obj = QJsonDocument::fromJson(reply->readAll()).object();
+        QVector<ContentProjectInfo> infos;
+        for (const auto &m : obj["data"].toArray()) {
+            auto mo = m.toObject();
+            ContentProjectInfo info;
+            info.provider = "curseforge";
+            info.projectId = QString::number(static_cast<qint64>(mo["id"].toDouble()));
+            info.name = mo["name"].toString();
+            info.iconUrl = mo["logo"].toObject()["thumbnailUrl"].toString();
+            infos.append(info);
+        }
+        cb(true, infos, {});
     });
 }
 

@@ -76,19 +76,27 @@ errores de carga de clases); Voxelix detecta ese patron y te avisa en el mensaje
 error. En macOS el lanzamiento del juego agrega `-XstartOnFirstThread` automaticamente
 (requisito de GLFW/LWJGL en ese SO).
 
-## Limitaciones conocidas (MVP)
+## Dependencias de mods
 
-- **Forge**: solo soporta el esquema de id moderno `<mc>-forge-<forge>` (1.13+). Forge
-  1.12 y anteriores usan otro formato y no estan soportados por el instalador automatico.
-- **Dependencias**: se resuelven a un solo nivel (las dependencias de una dependencia no
-  se instalan automaticamente). Cubre el caso comun (ej. un mod que requiere Fabric API).
-- **CurseForge**: sin metadata de dependencias todavia (solo Modrinth resuelve
-  obligatorias/opcionales por ahora).
-- **Extraccion de nativos**: usa `Expand-Archive` (PowerShell, Windows) o `unzip`
-  (Linux/macOS) en vez de vendorizar una libreria de zip.
+Al instalar un mod, Voxelix resuelve **toda la cadena de dependencias obligatorias de
+forma recursiva** (no solo el primer nivel: si A necesita B y B necesita C, se instalan
+las tres), tanto en Modrinth como en CurseForge. Las dependencias opcionales encontradas
+en cualquier nivel se juntan y se preguntan una sola vez con una lista para tildar. Al
+terminar, el launcher te dice explicitamente que dependencias se instalaron ademas del
+mod pedido (ej. "Instalado: Iris Shaders — tambien se instalaron sus dependencias:
+Sodium").
+
+## Limitaciones conocidas
+
+- **Forge legacy (1.12 y anteriores)**: el instalador automatico solo soporta el esquema
+  de id moderno `<mc>-forge-<forge>` (Forge 1.13+). Forge pre-1.13 usa un mecanismo de
+  parcheo de jars completamente distinto (sin maven-metadata equivalente) que no
+  reimplementamos por el riesgo de generar instalaciones corruptas sin forma de
+  verificarlas contra una version real. Para esas versiones, instalar Forge manualmente
+  y despues crear la instancia en Voxelix como Vanilla apuntando a esa carpeta.
 - **Auto-update**: en Windows descarga y corre el instalador NSIS en silencioso; en
-  Linux/macOS abre la pagina de la release (reinstalar requiere permisos que el
-  launcher no gestiona automaticamente).
+  Linux/macOS abre la pagina de la release (reinstalar un paquete del sistema requiere
+  permisos que el launcher no gestiona automaticamente por diseño — nunca pide sudo).
 
 ## Estructura
 

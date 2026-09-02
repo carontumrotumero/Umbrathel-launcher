@@ -13,9 +13,8 @@ ForgeInstaller::ForgeInstaller(QObject *parent) : QObject(parent) {
     m_nam.setTransferTimeout(60000);
 }
 
-// El log del instalador puede tener cientos de lineas (y un QMessageBox con texto asi de
-// largo pierde el boton OK fuera de pantalla). Nos quedamos con el final, que es donde
-// esta el error real, y agregamos una pista si huele a incompatibilidad de version de Java.
+// El log del instalador puede tener cientos de lineas. Nos quedamos con el final, que es
+// donde esta el error real, y agregamos una pista si huele a incompatibilidad de Java.
 static QString summarizeInstallerOutput(const QString &output) {
     QStringList lines = output.trimmed().split('\n');
     const int maxLines = 12;

@@ -1,7 +1,6 @@
 #include "AccountsPage.h"
 #include <QVBoxLayout>
 #include <QHBoxLayout>
-#include <QMessageBox>
 #include <QDesktopServices>
 #include <QApplication>
 #include <QClipboard>

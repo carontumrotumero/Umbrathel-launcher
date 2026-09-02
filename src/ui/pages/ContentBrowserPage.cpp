@@ -4,7 +4,7 @@
 #include "../widgets/NewInstanceDialog.h"
 #include <QVBoxLayout>
 #include <QHBoxLayout>
-#include <QMessageBox>
+#include "../widgets/AppDialog.h"
 #include <QIcon>
 #include <QSize>
 #include <QNetworkRequest>
@@ -83,7 +83,7 @@ ContentBrowserPage::ContentBrowserPage(const QString &kind, InstanceManager *ins
         if (item)
             installResult(item->data(Qt::UserRole).toInt());
         else
-            QMessageBox::information(this, "Elegi un resultado", "Selecciona algo de la lista primero");
+            AppDialog::information(this, "Elegi un resultado", "Selecciona algo de la lista primero");
     });
     connect(m_instances, &InstanceManager::instancesChanged, this, &ContentBrowserPage::refreshInstanceCombo);
 
@@ -204,7 +204,7 @@ void ContentBrowserPage::installResult(int index) {
         NewInstanceDialog newDlg(this);
         if (newDlg.exec() != QDialog::Accepted) return;
         if (newDlg.instanceName().isEmpty() || newDlg.mcVersion().isEmpty()) {
-            QMessageBox::warning(this, "Datos incompletos", "Ingresa un nombre y elegi una version");
+            AppDialog::warning(this, "Datos incompletos", "Ingresa un nombre y elegi una version");
             return;
         }
         Instance &created = m_instances->create(newDlg.instanceName(), newDlg.mcVersion(), newDlg.loader(),
@@ -219,7 +219,7 @@ void ContentBrowserPage::installResult(int index) {
                     return;
                 }
             }
-            QMessageBox::warning(this, "No compatible",
+            AppDialog::warning(this, "No compatible",
                                   QString("La instancia creada (%1 %2) no es compatible con %3. "
                                           "La instancia queda creada, pero elegi otra version/loader.")
                                       .arg(created.mcVersion, modLoaderToString(created.loader), result.name));
@@ -240,9 +240,16 @@ void ContentBrowserPage::startInstall(const QString &instanceId, const ContentSe
             resolve({});
     };
 
-    m_content->installWithDependencies(instanceId, result, version, askOptional,
-                                        [this, result](bool ok, const QString &err) {
-                                            m_status->setText(ok ? ("Instalado: " + result.name)
-                                                                  : ("Error al instalar: " + err));
-                                        });
+    m_content->installWithDependencies(
+        instanceId, result, version, askOptional,
+        [this, result](bool ok, const QString &err, const QStringList &installedDeps) {
+            if (!ok) {
+                m_status->setText("Error al instalar: " + err);
+                return;
+            }
+            QString msg = "Instalado: " + result.name;
+            if (!installedDeps.isEmpty())
+                msg += QString("  —  tambien se instalaron sus dependencias: %1").arg(installedDeps.join(", "));
+            m_status->setText(msg);
+        });
 }

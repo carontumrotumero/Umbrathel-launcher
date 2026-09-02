@@ -3,10 +3,10 @@
 #include "../../launch/MinecraftInstaller.h"
 #include "../../launch/ForgeInstaller.h"
 #include "../../core/Paths.h"
+#include "../widgets/AppDialog.h"
 #include <QVBoxLayout>
 #include <QHBoxLayout>
 #include <QSplitter>
-#include <QMessageBox>
 #include <QDesktopServices>
 #include <QUrl>
 #include <QDateTime>
@@ -77,7 +77,7 @@ InstancesPage::InstancesPage(InstanceManager *instances, AccountManager *account
     });
     connect(m_launcher, &GameLauncher::launchError, this, [this](const QString &err) {
         setBusy(false);
-        QMessageBox::warning(this, "Error al lanzar", err);
+        AppDialog::warning(this, "Error al lanzar", err);
     });
 
     refreshList();
@@ -97,7 +97,7 @@ void InstancesPage::onNewInstance() {
     NewInstanceDialog dlg(this);
     if (dlg.exec() != QDialog::Accepted) return;
     if (dlg.instanceName().isEmpty() || dlg.mcVersion().isEmpty()) {
-        QMessageBox::warning(this, "Datos incompletos", "Ingresa un nombre y elegi una version");
+        AppDialog::warning(this, "Datos incompletos", "Ingresa un nombre y elegi una version");
         return;
     }
     m_instances->create(dlg.instanceName(), dlg.mcVersion(), dlg.loader(), dlg.loaderVersion());
@@ -107,9 +107,8 @@ void InstancesPage::onNewInstance() {
 void InstancesPage::onDelete() {
     auto *item = m_list->currentItem();
     if (!item) return;
-    if (QMessageBox::question(this, "Eliminar instancia", "Se borrara la configuracion de esta instancia (los "
-                                                            "archivos del mundo quedan en disco). Continuar?") !=
-        QMessageBox::Yes)
+    if (!AppDialog::question(this, "Eliminar instancia", "Se borrara la configuracion de esta instancia (los "
+                                                           "archivos del mundo quedan en disco). Continuar?"))
         return;
     m_instances->remove(item->data(Qt::UserRole).toString());
     refreshList();
@@ -131,7 +130,7 @@ void InstancesPage::setBusy(bool busy, const QString &status) {
 void InstancesPage::onLaunch() {
     auto *item = m_list->currentItem();
     if (!item) {
-        QMessageBox::information(this, "Elegi una instancia", "Selecciona una instancia de la lista");
+        AppDialog::information(this, "Elegi una instancia", "Selecciona una instancia de la lista");
         return;
     }
     Instance *inst = m_instances->find(item->data(Qt::UserRole).toString());
@@ -139,7 +138,7 @@ void InstancesPage::onLaunch() {
 
     Account *acc = m_accounts->activeAccount();
     if (!acc) {
-        QMessageBox::information(this, "Inicia sesion", "Anda a la pestana Cuentas e inicia sesion con Microsoft "
+        AppDialog::information(this, "Inicia sesion", "Anda a la pestana Cuentas e inicia sesion con Microsoft "
                                                           "antes de jugar");
         return;
     }
@@ -162,14 +161,14 @@ void InstancesPage::onLaunch() {
         installer->deleteLater();
         if (!ok) {
             setBusy(false);
-            QMessageBox::warning(this, "Error de instalacion", err);
+            AppDialog::warning(this, "Error de instalacion", err);
             return;
         }
 
         if (instCopy.loader == ModLoader::Forge) {
             if (instCopy.loaderVersion.trimmed().isEmpty()) {
                 setBusy(false);
-                QMessageBox::warning(this, "Falta version de Forge",
+                AppDialog::warning(this, "Falta version de Forge",
                                       "Esta instancia no tiene una version de Forge asignada. Elimina y crea de "
                                       "nuevo la instancia eligiendo una version del loader.");
                 return;
@@ -182,7 +181,7 @@ void InstancesPage::onLaunch() {
                                forge->deleteLater();
                                if (!fok) {
                                    setBusy(false);
-                                   QMessageBox::warning(this, "Error instalando Forge", ferr);
+                                   AppDialog::warning(this, "Error instalando Forge", ferr);
                                    return;
                                }
                                startGame(instCopy, merged);

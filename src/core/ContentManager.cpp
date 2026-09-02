@@ -2,6 +2,7 @@
 #include "Paths.h"
 #include <QFile>
 #include <QDir>
+#include <memory>
 
 ContentManager::ContentManager(InstanceManager *instances, QObject *parent)
     : QObject(parent), m_instances(instances) {}
@@ -107,108 +108,176 @@ void ContentManager::checkCompatibility(const ContentSearchResult &result, Compa
     }
 }
 
-void ContentManager::installDependencyChain(const QString &instanceId, const QVector<ContentDependency> &deps,
-                                             const QString &provider, int index, InstallCallback done) {
-    if (index >= deps.size()) {
-        done(true, {});
+// Resuelve la cola de dependencias obligatorias de forma recursiva: cada dependencia
+// instalada aporta sus propias dependencias obligatorias (encoladas) y opcionales
+// (juntadas para preguntar despues), con un set de "visitados" que evita ciclos y
+// reinstalar lo mismo dos veces.
+void ContentManager::processRequiredQueue(const QString &instanceId, const QString &provider,
+                                           std::shared_ptr<DepQueueState> state,
+                                           std::function<void(std::shared_ptr<DepQueueState>)> onDone) {
+    while (!state->queue.isEmpty() && state->visited.contains(state->queue.head().projectId)) {
+        state->queue.dequeue();
+    }
+    if (state->queue.isEmpty()) {
+        onDone(state);
         return;
     }
+
+    ContentDependency dep = state->queue.dequeue();
+    state->visited.insert(dep.projectId);
+
     Instance *inst = m_instances->find(instanceId);
     if (!inst) {
-        done(false, "Instancia no encontrada");
+        onDone(state);
         return;
     }
+    const QString loaderStr = modLoaderToString(inst->loader);
+    const QString mcVersion = inst->mcVersion;
 
-    const ContentDependency dep = deps[index];
-    for (const auto &c : inst->content) {
-        if (c.projectId == dep.projectId) {
-            installDependencyChain(instanceId, deps, provider, index + 1, done);
-            return;
-        }
-    }
-
-    auto proceedNext = [this, instanceId, deps, provider, index, done](bool, const QString &) {
-        installDependencyChain(instanceId, deps, provider, index + 1, done);
-    };
-
-    auto onVersions = [this, instanceId, dep, provider, proceedNext](bool ok, const QVector<ContentVersion> &versions,
-                                                                       const QString &err) {
+    auto onVersions = [this, instanceId, provider, dep, state, onDone](bool ok, const QVector<ContentVersion> &versions,
+                                                                         const QString &) {
         if (!ok || versions.isEmpty()) {
-            proceedNext(false, err); // dependencia no resoluble: seguimos con el resto igual
+            // Dependencia puntual no resoluble: seguimos con el resto de la cola igual.
+            processRequiredQueue(instanceId, provider, state, onDone);
             return;
         }
         Instance *inst2 = m_instances->find(instanceId);
-        if (!inst2) {
-            proceedNext(false, "Instancia no encontrada");
-            return;
-        }
         ContentVersion chosen = versions.first();
-        for (const auto &v : versions) {
-            if (isCompatible(*inst2, v, "mod")) {
-                chosen = v;
-                break;
+        if (inst2) {
+            for (const auto &v : versions) {
+                if (isCompatible(*inst2, v, "mod")) {
+                    chosen = v;
+                    break;
+                }
             }
         }
-        ContentSearchResult synth;
-        synth.provider = provider;
-        synth.projectId = dep.projectId;
-        synth.slug = dep.projectId;
-        synth.name = dep.projectId;
-        synth.kind = "mod";
-        install(instanceId, synth, chosen, proceedNext);
+
+        auto proceedInstall = [this, instanceId, provider, dep, chosen, state, onDone](const QString &name,
+                                                                                          const QString &iconUrl) {
+            ContentSearchResult synth;
+            synth.provider = provider;
+            synth.projectId = dep.projectId;
+            synth.slug = dep.projectId;
+            synth.name = name.isEmpty() ? dep.projectId : name;
+            synth.iconUrl = iconUrl;
+            synth.kind = "mod";
+
+            const QString displayName = synth.name;
+            install(instanceId, synth, chosen,
+                    [this, instanceId, provider, chosen, state, onDone, displayName](bool iok, const QString &) {
+                        if (iok) {
+                            state->installedNames.append(displayName);
+                            for (const auto &d2 : chosen.dependencies) {
+                                if (state->visited.contains(d2.projectId)) continue;
+                                if (d2.type == "required") {
+                                    state->queue.enqueue(d2);
+                                } else if (d2.type == "optional" && !state->optionalSeen.contains(d2.projectId)) {
+                                    state->optionalSeen.insert(d2.projectId);
+                                    ContentProjectInfo info;
+                                    info.provider = provider;
+                                    info.projectId = d2.projectId;
+                                    state->optionalCandidates.append(info);
+                                }
+                            }
+                        }
+                        processRequiredQueue(instanceId, provider, state, onDone);
+                    });
+        };
+
+        auto onProjectInfo = [proceedInstall](bool pok, const QVector<ContentProjectInfo> &infos, const QString &) {
+            if (pok && !infos.isEmpty())
+                proceedInstall(infos.first().name, infos.first().iconUrl);
+            else
+                proceedInstall({}, {});
+        };
+
+        if (provider == "curseforge") {
+            m_curseforge.getProjectsByIds({dep.projectId}, onProjectInfo);
+        } else {
+            m_modrinth.getProjectsByIds({dep.projectId}, onProjectInfo);
+        }
     };
 
-    const QString loaderStr = modLoaderToString(inst->loader);
     if (provider == "curseforge") {
-        m_curseforge.getVersions(dep.projectId, "mod", inst->mcVersion, loaderStr, onVersions);
+        m_curseforge.getVersions(dep.projectId, "mod", mcVersion, loaderStr, onVersions);
     } else {
-        m_modrinth.getVersions(dep.projectId, "mod", inst->mcVersion, loaderStr, onVersions);
+        m_modrinth.getVersions(dep.projectId, "mod", mcVersion, loaderStr, onVersions);
+    }
+}
+
+void ContentManager::finishWithOptionalPrompt(const QString &instanceId, const QString &provider,
+                                               std::shared_ptr<DepQueueState> state, AskOptionalCallback askOptional,
+                                               InstallReportCallback done) {
+    if (state->optionalCandidates.isEmpty()) {
+        done(true, {}, state->installedNames);
+        return;
+    }
+
+    QStringList ids;
+    for (const auto &c : state->optionalCandidates) ids << c.projectId;
+
+    auto onNames = [this, instanceId, provider, state, askOptional, done](bool ok,
+                                                                            const QVector<ContentProjectInfo> &infos,
+                                                                            const QString &) {
+        QVector<ContentProjectInfo> display = (ok && !infos.isEmpty()) ? infos : state->optionalCandidates;
+        askOptional(display, [this, instanceId, provider, state, done](const QSet<QString> &chosen) {
+            if (chosen.isEmpty()) {
+                done(true, {}, state->installedNames);
+                return;
+            }
+            auto next = std::make_shared<DepQueueState>();
+            next->visited = state->visited;
+            next->installedNames = state->installedNames;
+            for (const auto &id : chosen) {
+                if (next->visited.contains(id)) continue;
+                ContentDependency d;
+                d.projectId = id;
+                d.type = "required"; // el usuario ya eligio instalarla
+                next->queue.enqueue(d);
+            }
+            processRequiredQueue(instanceId, provider, next,
+                                  [done](std::shared_ptr<DepQueueState> finalState) {
+                                      done(true, {}, finalState->installedNames);
+                                  });
+        });
+    };
+
+    if (provider == "curseforge") {
+        m_curseforge.getProjectsByIds(ids, onNames);
+    } else {
+        m_modrinth.getProjectsByIds(ids, onNames);
     }
 }
 
 void ContentManager::installWithDependencies(const QString &instanceId, const ContentSearchResult &result,
                                               const ContentVersion &version, AskOptionalCallback askOptional,
-                                              InstallCallback done) {
-    install(instanceId, result, version, [this, instanceId, version, askOptional, done](bool ok, const QString &err) {
+                                              InstallReportCallback done) {
+    install(instanceId, result, version, [this, instanceId, result, version, askOptional, done](bool ok,
+                                                                                                    const QString &err) {
         if (!ok) {
-            done(false, err);
+            done(false, err, {});
             return;
         }
 
-        QVector<ContentDependency> required, optional;
+        auto state = std::make_shared<DepQueueState>();
+        state->visited.insert(result.projectId);
         for (const auto &d : version.dependencies) {
-            if (d.type == "required") required.append(d);
-            else if (d.type == "optional") optional.append(d);
+            if (state->visited.contains(d.projectId)) continue;
+            if (d.type == "required") {
+                state->queue.enqueue(d);
+            } else if (d.type == "optional" && !state->optionalSeen.contains(d.projectId)) {
+                state->optionalSeen.insert(d.projectId);
+                ContentProjectInfo info;
+                info.provider = result.provider;
+                info.projectId = d.projectId;
+                state->optionalCandidates.append(info);
+            }
         }
 
-        installDependencyChain(
-            instanceId, required, version.provider, 0,
-            [this, instanceId, optional, version, askOptional, done](bool ok2, const QString &err2) {
-                if (!ok2) {
-                    done(false, err2);
-                    return;
-                }
-                if (optional.isEmpty() || version.provider != "modrinth") {
-                    done(true, {});
-                    return;
-                }
-                QStringList ids;
-                for (const auto &d : optional) ids << d.projectId;
-                m_modrinth.getProjectsByIds(
-                    ids, [this, instanceId, optional, askOptional, done](bool ok3,
-                                                                          const QVector<ContentProjectInfo> &infos,
-                                                                          const QString &) {
-                        if (!ok3 || infos.isEmpty()) {
-                            done(true, {});
-                            return;
-                        }
-                        askOptional(infos, [this, instanceId, optional, done](const QSet<QString> &chosen) {
-                            QVector<ContentDependency> chosenDeps;
-                            for (const auto &d : optional)
-                                if (chosen.contains(d.projectId)) chosenDeps.append(d);
-                            installDependencyChain(instanceId, chosenDeps, "modrinth", 0, done);
-                        });
-                    });
-            });
+        const QString provider = result.provider;
+        processRequiredQueue(instanceId, provider, state,
+                              [this, instanceId, provider, askOptional, done](std::shared_ptr<DepQueueState> s) {
+                                  finishWithOptionalPrompt(instanceId, provider, s, askOptional, done);
+                              });
     });
 }

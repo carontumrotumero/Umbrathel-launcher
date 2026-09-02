@@ -27,6 +27,10 @@
     <file alias="accent/folder.svg">icons/accent/folder.svg</file>
     <file alias="accent/trash.svg">icons/accent/trash.svg</file>
     <file alias="accent/refresh.svg">icons/accent/refresh.svg</file>
+    <file alias="dialog-info.svg">icons/dialog-info.svg</file>
+    <file alias="dialog-warning.svg">icons/dialog-warning.svg</file>
+    <file alias="dialog-error.svg">icons/dialog-error.svg</file>
+    <file alias="dialog-question.svg">icons/dialog-question.svg</file>
   </qresource>
   <qresource prefix="/theme">
     <file alias="dark.qss">theme/dark.qss</file>

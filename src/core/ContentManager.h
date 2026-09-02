@@ -1,6 +1,7 @@
 #pragma once
 #include <QObject>
 #include <QSet>
+#include <QQueue>
 #include <functional>
 #include "Instance.h"
 #include "InstanceManager.h"
@@ -39,15 +40,34 @@ public:
     using OptionalDecisionCallback = std::function<void(const QSet<QString> &chosenProjectIds)>;
     using AskOptionalCallback =
         std::function<void(const QVector<ContentProjectInfo> &candidates, OptionalDecisionCallback resolve)>;
-    // Instala el contenido principal, resuelve dependencias obligatorias en cadena y
-    // pregunta (via askOptional) por las opcionales antes de instalarlas.
+    // Reporta, ademas de exito/error, los nombres de las dependencias que se terminaron
+    // instalando (para que la UI le diga al usuario que se instalo y por que).
+    using InstallReportCallback =
+        std::function<void(bool ok, const QString &err, const QStringList &installedDependencyNames)>;
+
+    // Instala el contenido principal y resuelve TODA la cadena de dependencias obligatorias
+    // de forma recursiva (las dependencias de las dependencias tambien se resuelven, no solo
+    // un nivel). Las opcionales encontradas en cualquier nivel se juntan y se preguntan una
+    // sola vez via askOptional antes de instalarlas.
     void installWithDependencies(const QString &instanceId, const ContentSearchResult &result,
                                   const ContentVersion &version, AskOptionalCallback askOptional,
-                                  InstallCallback done);
+                                  InstallReportCallback done);
 
 private:
-    void installDependencyChain(const QString &instanceId, const QVector<ContentDependency> &deps,
-                                 const QString &provider, int index, InstallCallback done);
+    struct DepQueueState {
+        QQueue<ContentDependency> queue;
+        QSet<QString> visited;
+        QStringList installedNames;
+        QVector<ContentProjectInfo> optionalCandidates;
+        QSet<QString> optionalSeen;
+    };
+
+    void processRequiredQueue(const QString &instanceId, const QString &provider,
+                               std::shared_ptr<DepQueueState> state,
+                               std::function<void(std::shared_ptr<DepQueueState>)> onDone);
+    void finishWithOptionalPrompt(const QString &instanceId, const QString &provider,
+                                   std::shared_ptr<DepQueueState> state, AskOptionalCallback askOptional,
+                                   InstallReportCallback done);
 
     InstanceManager *m_instances;
     ModrinthApi m_modrinth;
