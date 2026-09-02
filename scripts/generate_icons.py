@@ -1,21 +1,18 @@
 #!/usr/bin/env python3
-"""Rasteriza resources/icons/app-icon.svg a PNG/ICO/ICNS. Se corre en CI antes de cmake
-porque AUTORCC/CMake necesitan que estos archivos ya existan en disco al momento del build."""
-import io
+"""Genera app-icon.png/app.ico/app-icon.icns a partir de resources/icons/app-icon-master.png
+(el logo real, recortado/centrado). Se corre en CI antes de cmake porque AUTORCC/CMake
+necesitan que estos archivos ya existan en disco al momento del build."""
 import os
 import subprocess
 
-import cairosvg
 from PIL import Image
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-SVG_PATH = os.path.join(ROOT, "resources", "icons", "app-icon.svg")
+MASTER_PATH = os.path.join(ROOT, "resources", "icons", "app-icon-master.png")
 PNG_PATH = os.path.join(ROOT, "resources", "icons", "app-icon.png")
 ICO_PATH = os.path.join(ROOT, "packaging", "windows", "app.ico")
-ICONSET_DIR = "/tmp/UmbrathelAppIcon.iconset"
+ICONSET_DIR = "/tmp/VoxelixAppIcon.iconset"
 ICNS_PATH = os.path.join(ROOT, "packaging", "macos", "app-icon.icns")
-
-SIZE = 1024
 
 
 def main():
@@ -23,8 +20,7 @@ def main():
     os.makedirs(os.path.dirname(ICO_PATH), exist_ok=True)
     os.makedirs(os.path.dirname(ICNS_PATH), exist_ok=True)
 
-    png_bytes = cairosvg.svg2png(url=SVG_PATH, output_width=SIZE, output_height=SIZE)
-    icon = Image.open(io.BytesIO(png_bytes)).convert("RGBA")
+    icon = Image.open(MASTER_PATH).convert("RGBA")
 
     icon.resize((256, 256), Image.LANCZOS).save(PNG_PATH)
 
