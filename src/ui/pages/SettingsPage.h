@@ -18,6 +18,7 @@ private:
     QLineEdit *m_javaPath;
     QSpinBox *m_memory;
     QLineEdit *m_curseForgeKey;
+    QLineEdit *m_microsoftClientId;
     QCheckBox *m_closeOnLaunch;
     QLabel *m_updateStatus;
 };

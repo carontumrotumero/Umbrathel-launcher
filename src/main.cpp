@@ -6,8 +6,8 @@
 
 int main(int argc, char *argv[]) {
     QApplication app(argc, argv);
-    QApplication::setApplicationName("UmbrathelLauncher");
-    QApplication::setOrganizationName("Umbrathel");
+    QApplication::setApplicationName("Voxelix");
+    QApplication::setOrganizationName("Voxelix");
     QApplication::setWindowIcon(QIcon(":/icons/app-icon.png"));
 
     QFont font = QApplication::font();

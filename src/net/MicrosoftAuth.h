@@ -12,6 +12,8 @@ class MicrosoftAuth : public QObject {
 public:
     explicit MicrosoftAuth(QObject *parent = nullptr);
 
+    void setClientId(const QString &clientId) { m_clientId = clientId; }
+
     void start();
     void refresh(const QString &msRefreshToken);
     void cancel();
@@ -36,6 +38,7 @@ private:
 
     QNetworkAccessManager m_nam;
     QTimer m_pollTimer;
+    QString m_clientId;
     QString m_deviceCode;
     int m_pollIntervalSec = 5;
     qint64 m_pollDeadlineMs = 0;

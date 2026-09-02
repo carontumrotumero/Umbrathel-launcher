@@ -6,7 +6,6 @@
 #include <QJsonObject>
 #include <QJsonArray>
 
-static const char *kClientId = "00000000402b5328";
 static const char *kScope = "XboxLive.signin offline_access";
 
 MicrosoftAuth::MicrosoftAuth(QObject *parent) : QObject(parent) {
@@ -21,6 +20,11 @@ void MicrosoftAuth::emitProgress(const QString &stage, const QString &message, c
 
 void MicrosoftAuth::start() {
     m_cancelled = false;
+    if (m_clientId.trimmed().isEmpty()) {
+        emit failure("Falta configurar el Microsoft Client ID en Ajustes (es gratis, "
+                     "ver instrucciones en el README, seccion 'Login con Microsoft')");
+        return;
+    }
     requestDeviceCode();
 }
 
@@ -33,7 +37,7 @@ void MicrosoftAuth::requestDeviceCode() {
     emitProgress("device_code", "Solicitando codigo de dispositivo...", {}, {});
 
     QUrlQuery q;
-    q.addQueryItem("client_id", kClientId);
+    q.addQueryItem("client_id", m_clientId);
     q.addQueryItem("scope", kScope);
 
     QNetworkRequest req(QUrl("https://login.microsoftonline.com/consumers/oauth2/v2.0/devicecode"));
@@ -68,7 +72,7 @@ void MicrosoftAuth::pollToken() {
 
     QUrlQuery q;
     q.addQueryItem("grant_type", "urn:ietf:params:oauth:grant-type:device_code");
-    q.addQueryItem("client_id", kClientId);
+    q.addQueryItem("client_id", m_clientId);
     q.addQueryItem("device_code", m_deviceCode);
 
     QNetworkRequest req(QUrl("https://login.microsoftonline.com/consumers/oauth2/v2.0/token"));
@@ -106,7 +110,7 @@ void MicrosoftAuth::refresh(const QString &msRefreshToken) {
     m_cancelled = false;
     QUrlQuery q;
     q.addQueryItem("grant_type", "refresh_token");
-    q.addQueryItem("client_id", kClientId);
+    q.addQueryItem("client_id", m_clientId);
     q.addQueryItem("refresh_token", msRefreshToken);
     q.addQueryItem("scope", kScope);
 

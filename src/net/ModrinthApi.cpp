@@ -90,6 +90,15 @@ void ModrinthApi::getVersions(const QString &projectId, const QString &kind, con
             for (const auto &l : vo["loaders"].toArray()) cv.loaders << l.toString();
             cv.datePublished = vo["date_published"].toString();
 
+            for (const auto &d : vo["dependencies"].toArray()) {
+                auto depObj = d.toObject();
+                ContentDependency dep;
+                dep.projectId = depObj["project_id"].toString();
+                dep.versionId = depObj["version_id"].toString();
+                dep.type = depObj["dependency_type"].toString();
+                if (!dep.projectId.isEmpty()) cv.dependencies.append(dep);
+            }
+
             for (const auto &f : vo["files"].toArray()) {
                 auto fo = f.toObject();
                 if (fo["primary"].toBool() || cv.downloadUrl.isEmpty()) {
@@ -101,6 +110,41 @@ void ModrinthApi::getVersions(const QString &projectId, const QString &kind, con
             versions.append(cv);
         }
         cb(true, versions, {});
+    });
+}
+
+void ModrinthApi::getProjectsByIds(const QStringList &ids, ProjectsCallback cb) {
+    if (ids.isEmpty()) {
+        cb(true, {}, {});
+        return;
+    }
+    QJsonArray arr;
+    for (const auto &id : ids) arr.append(id);
+
+    QUrlQuery q;
+    q.addQueryItem("ids", QJsonDocument(arr).toJson(QJsonDocument::Compact));
+    QUrl url(QString("%1/projects").arg(kBase));
+    url.setQuery(q);
+
+    auto *reply = m_nam.get(QNetworkRequest(url));
+    connect(reply, &QNetworkReply::finished, this, [reply, cb]() {
+        reply->deleteLater();
+        if (reply->error() != QNetworkReply::NoError) {
+            cb(false, {}, reply->errorString());
+            return;
+        }
+        QVector<ContentProjectInfo> infos;
+        for (const auto &p : QJsonDocument::fromJson(reply->readAll()).array()) {
+            auto po = p.toObject();
+            ContentProjectInfo info;
+            info.provider = "modrinth";
+            info.projectId = po["id"].toString();
+            info.name = po["title"].toString();
+            info.iconUrl = po["icon_url"].toString();
+            info.kind = po["project_type"].toString();
+            infos.append(info);
+        }
+        cb(true, infos, {});
     });
 }
 

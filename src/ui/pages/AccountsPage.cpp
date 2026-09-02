@@ -8,7 +8,8 @@
 #include <QIcon>
 #include <QSize>
 
-AccountsPage::AccountsPage(AccountManager *accounts, QWidget *parent) : QWidget(parent), m_accounts(accounts) {
+AccountsPage::AccountsPage(AccountManager *accounts, Settings *settings, QWidget *parent)
+    : QWidget(parent), m_accounts(accounts), m_settings(settings) {
     auto *layout = new QVBoxLayout(this);
     layout->setContentsMargins(28, 24, 28, 24);
     layout->setSpacing(14);
@@ -16,6 +17,18 @@ AccountsPage::AccountsPage(AccountManager *accounts, QWidget *parent) : QWidget(
     auto *title = new QLabel("Cuentas de Microsoft");
     title->setObjectName("pageTitle");
     layout->addWidget(title);
+
+    auto *clientIdHint = new QLabel(
+        "Necesitas un Microsoft Client ID propio (gratis) para iniciar sesion — "
+        "<a href=\"#\" style=\"color:#4fd8ec;\">configuralo en Ajustes</a>, instrucciones en el README.");
+    clientIdHint->setObjectName("pageSubtitle");
+    clientIdHint->setWordWrap(true);
+    clientIdHint->setOpenExternalLinks(false);
+    clientIdHint->setTextFormat(Qt::RichText);
+    connect(clientIdHint, &QLabel::linkActivated, this, &AccountsPage::goToSettingsRequested);
+    clientIdHint->setVisible(m_settings->microsoftClientId().trimmed().isEmpty());
+    m_clientIdHint = clientIdHint;
+    layout->addWidget(clientIdHint);
 
     m_loginBtn = new QPushButton(QIcon(":/icons/accent/accounts.svg"), "  Iniciar sesion con Microsoft");
     m_loginBtn->setProperty("accent", true);
@@ -62,6 +75,11 @@ AccountsPage::AccountsPage(AccountManager *accounts, QWidget *parent) : QWidget(
     refreshList();
 }
 
+void AccountsPage::showEvent(QShowEvent *event) {
+    QWidget::showEvent(event);
+    m_clientIdHint->setVisible(m_settings->microsoftClientId().trimmed().isEmpty());
+}
+
 void AccountsPage::refreshList() {
     m_list->clear();
     for (const auto &a : m_accounts->accounts()) {
@@ -78,6 +96,7 @@ void AccountsPage::startLogin() {
     m_status->setText("Iniciando sesion...");
 
     m_auth = new MicrosoftAuth(this);
+    m_auth->setClientId(m_settings->microsoftClientId().trimmed());
     connect(m_auth, &MicrosoftAuth::progress, this,
             [this](const QString &, const QString &message, const QString &userCode, const QString &verificationUri) {
                 if (!userCode.isEmpty()) {

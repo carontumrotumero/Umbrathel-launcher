@@ -52,11 +52,35 @@ SettingsPage::SettingsPage(Settings *settings, GitHubUpdater *updater, QWidget *
             [this](int v) { m_settings->setDefaultMemoryMb(v); });
     form->addRow("Memoria asignada:", m_memory);
 
+    auto *msRow = new QWidget;
+    auto *msLayout = new QHBoxLayout(msRow);
+    msLayout->setContentsMargins(0, 0, 0, 0);
+    m_microsoftClientId = new QLineEdit(settings->microsoftClientId());
+    m_microsoftClientId->setPlaceholderText("Application (client) ID de tu app en Azure");
+    auto *msHelpBtn = new QPushButton("Como obtener uno");
+    msLayout->addWidget(m_microsoftClientId);
+    msLayout->addWidget(msHelpBtn);
+    form->addRow("Microsoft Client ID:", msRow);
+    connect(m_microsoftClientId, &QLineEdit::editingFinished, this,
+            [this]() { m_settings->setMicrosoftClientId(m_microsoftClientId->text().trimmed()); });
+    connect(msHelpBtn, &QPushButton::clicked, this, [this]() {
+        QDesktopServices::openUrl(QUrl("https://portal.azure.com/#view/Microsoft_AAD_RegisteredApps/"
+                                        "CreateApplicationBlade"));
+    });
+
+    auto *cfRow = new QWidget;
+    auto *cfLayout = new QHBoxLayout(cfRow);
+    cfLayout->setContentsMargins(0, 0, 0, 0);
     m_curseForgeKey = new QLineEdit(settings->curseForgeApiKey());
-    m_curseForgeKey->setPlaceholderText("Obtene la tuya en console.curseforge.com");
+    m_curseForgeKey->setPlaceholderText("Opcional — habilita CurseForge como fuente de mods");
+    auto *cfHelpBtn = new QPushButton("Conseguir key");
+    cfLayout->addWidget(m_curseForgeKey);
+    cfLayout->addWidget(cfHelpBtn);
+    form->addRow("CurseForge API Key:", cfRow);
     connect(m_curseForgeKey, &QLineEdit::editingFinished, this,
-            [this]() { m_settings->setCurseForgeApiKey(m_curseForgeKey->text()); });
-    form->addRow("CurseForge API Key:", m_curseForgeKey);
+            [this]() { m_settings->setCurseForgeApiKey(m_curseForgeKey->text().trimmed()); });
+    connect(cfHelpBtn, &QPushButton::clicked, this,
+            [this]() { QDesktopServices::openUrl(QUrl("https://console.curseforge.com/")); });
 
     m_closeOnLaunch = new QCheckBox("Minimizar el launcher al iniciar el juego");
     m_closeOnLaunch->setChecked(settings->closeOnLaunch());

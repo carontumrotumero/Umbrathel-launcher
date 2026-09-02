@@ -12,6 +12,7 @@ void Settings::load() {
     m_javaPath = o["javaPath"].toString();
     m_defaultMemoryMb = o["defaultMemoryMb"].toInt(4096);
     m_curseForgeApiKey = o["curseForgeApiKey"].toString();
+    m_microsoftClientId = o["microsoftClientId"].toString();
     m_closeOnLaunch = o["closeOnLaunch"].toBool(false);
 }
 
@@ -20,6 +21,7 @@ void Settings::save() {
     o["javaPath"] = m_javaPath;
     o["defaultMemoryMb"] = m_defaultMemoryMb;
     o["curseForgeApiKey"] = m_curseForgeApiKey;
+    o["microsoftClientId"] = m_microsoftClientId;
     o["closeOnLaunch"] = m_closeOnLaunch;
     JsonStore::write(Paths::settingsFile(), o);
 }

@@ -83,7 +83,7 @@ void GameLauncher::launch(const Instance &instance, const ResolvedVersion &versi
     QStringList jvmArgs;
     jvmArgs << QString("-Xmx%1M").arg(memoryMb);
     jvmArgs << QString("-Djava.library.path=%1").arg(nativesDir);
-    jvmArgs << "-Dminecraft.launcher.brand=umbrathel";
+    jvmArgs << "-Dminecraft.launcher.brand=voxelix";
     jvmArgs << QString("-Dminecraft.launcher.version=%1").arg(APP_VERSION);
     jvmArgs << "-cp" << buildClasspath(version);
     jvmArgs << version.mainClass;

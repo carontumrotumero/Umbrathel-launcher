@@ -1,9 +1,9 @@
 [Desktop Entry]
 Type=Application
-Name=Umbrathel Launcher
+Name=Voxelix
 Comment=Launcher moderno de Minecraft con mods, shaders y resource packs
-Exec=UmbrathelLauncher
-Icon=umbrathel-launcher
+Exec=Voxelix
+Icon=voxelix
 Categories=Game;
 Terminal=false
-StartupWMClass=UmbrathelLauncher
+StartupWMClass=Voxelix

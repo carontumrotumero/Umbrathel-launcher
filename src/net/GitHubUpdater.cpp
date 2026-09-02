@@ -13,7 +13,7 @@
 #define APP_VERSION "0.0.0"
 #endif
 #ifndef GITHUB_OWNER_REPO
-#define GITHUB_OWNER_REPO "carontumrotumero/Umbrathel-launcher"
+#define GITHUB_OWNER_REPO "carontumrotumero/Voxelix"
 #endif
 
 GitHubUpdater::GitHubUpdater(QObject *parent) : QObject(parent) {
@@ -44,7 +44,7 @@ static QString pickAssetForPlatform(const QJsonArray &assets, QString &outName) 
 void GitHubUpdater::checkForUpdates() {
     QNetworkRequest req(QUrl(QString("https://api.github.com/repos/%1/releases/latest").arg(GITHUB_OWNER_REPO)));
     req.setRawHeader("Accept", "application/vnd.github+json");
-    req.setRawHeader("User-Agent", "UmbrathelLauncher");
+    req.setRawHeader("User-Agent", "Voxelix");
 
     auto *reply = m_nam.get(req);
     connect(reply, &QNetworkReply::finished, this, [this, reply]() {
@@ -81,12 +81,12 @@ void GitHubUpdater::downloadAndInstall(const QString &assetUrl, const QString &a
         emit error("No hay instalador disponible para esta plataforma en el ultimo release");
         return;
     }
-    QString destDir = QStandardPaths::writableLocation(QStandardPaths::TempLocation) + "/umbrathel-update";
+    QString destDir = QStandardPaths::writableLocation(QStandardPaths::TempLocation) + "/voxelix-update";
     QDir().mkpath(destDir);
     QString destPath = destDir + "/" + assetName;
 
     QNetworkRequest req((QUrl(assetUrl)));
-    req.setRawHeader("User-Agent", "UmbrathelLauncher");
+    req.setRawHeader("User-Agent", "Voxelix");
     auto *reply = m_nam.get(req);
 
     connect(reply, &QNetworkReply::downloadProgress, this, &GitHubUpdater::downloadProgress);

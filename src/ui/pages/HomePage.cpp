@@ -20,7 +20,7 @@ HomePage::HomePage(AccountManager *accounts, InstanceManager *instances, QWidget
     logo->setPixmap(QPixmap(":/icons/app-icon.png").scaled(56, 56, Qt::KeepAspectRatio, Qt::SmoothTransformation));
     auto *heroText = new QVBoxLayout;
     heroText->setSpacing(2);
-    auto *title = new QLabel("Umbrathel Launcher");
+    auto *title = new QLabel("Voxelix");
     title->setObjectName("heroTitle");
     m_greeting = new QLabel;
     m_greeting->setObjectName("pageSubtitle");

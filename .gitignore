@@ -9,3 +9,5 @@ Makefile
 compile_commands.json
 .DS_Store
 *.log
+_CPack_Packages/
+*.dmg

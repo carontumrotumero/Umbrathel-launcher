@@ -12,7 +12,7 @@
 #include <QFrame>
 
 #ifndef APP_NAME
-#define APP_NAME "Umbrathel Launcher"
+#define APP_NAME "Voxelix"
 #endif
 
 static QListWidgetItem *addNavItem(QListWidget *list, const QString &iconName, const QString &text) {
@@ -46,7 +46,7 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent) {
                               .scaled(34, 34, Qt::KeepAspectRatio, Qt::SmoothTransformation));
     auto *brandText = new QVBoxLayout;
     brandText->setSpacing(0);
-    auto *brandTitle = new QLabel("Umbrathel");
+    auto *brandTitle = new QLabel("Voxelix");
     brandTitle->setObjectName("brandTitle");
     auto *brandSubtitle = new QLabel("LAUNCHER");
     brandSubtitle->setObjectName("brandSubtitle");
@@ -93,7 +93,7 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent) {
     m_modsPage = new ContentBrowserPage("mod", &m_instances, &m_content, &m_settings);
     m_shadersPage = new ContentBrowserPage("shader", &m_instances, &m_content, &m_settings);
     m_resourcePacksPage = new ContentBrowserPage("resourcepack", &m_instances, &m_content, &m_settings);
-    m_accountsPage = new AccountsPage(&m_accounts);
+    m_accountsPage = new AccountsPage(&m_accounts, &m_settings);
     m_settingsPage = new SettingsPage(&m_settings, &m_updater);
 
     m_stack->addWidget(m_homePage);
@@ -109,6 +109,8 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent) {
 
     connect(m_homePage, &HomePage::goToInstances, this, [this]() { m_sidebar->setCurrentRow(1); });
     connect(m_homePage, &HomePage::goToAccounts, this, [this]() { m_sidebar->setCurrentRow(5); });
+    connect(m_accountsPage, &AccountsPage::goToSettingsRequested, this,
+            [this]() { m_sidebar->setCurrentRow(6); });
 
     connect(&m_updater, &GitHubUpdater::updateAvailable, this,
             [this](const QString &version, const QString &, const QString &, const QString &) {

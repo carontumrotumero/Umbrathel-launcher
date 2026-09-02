@@ -16,6 +16,9 @@ public:
     QString curseForgeApiKey() const { return m_curseForgeApiKey; }
     void setCurseForgeApiKey(const QString &k) { m_curseForgeApiKey = k; save(); }
 
+    QString microsoftClientId() const { return m_microsoftClientId; }
+    void setMicrosoftClientId(const QString &id) { m_microsoftClientId = id; save(); }
+
     bool closeOnLaunch() const { return m_closeOnLaunch; }
     void setCloseOnLaunch(bool v) { m_closeOnLaunch = v; save(); }
 
@@ -26,5 +29,6 @@ private:
     QString m_javaPath;
     int m_defaultMemoryMb = 4096;
     QString m_curseForgeApiKey;
+    QString m_microsoftClientId;
     bool m_closeOnLaunch = false;
 };

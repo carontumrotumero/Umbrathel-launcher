@@ -19,7 +19,7 @@ void ForgeInstaller::install(const Instance &instance, const ResolvedVersion &va
                                           "forge-%1-%2-installer.jar")
                                       .arg(mcVersion, forgeVersion);
 
-    QString tmpDir = QStandardPaths::writableLocation(QStandardPaths::TempLocation) + "/umbrathel-forge";
+    QString tmpDir = QStandardPaths::writableLocation(QStandardPaths::TempLocation) + "/voxelix-forge";
     QDir().mkpath(tmpDir);
     QString installerPath = tmpDir + QString("/forge-%1-%2-installer.jar").arg(mcVersion, forgeVersion);
 

@@ -1,9 +1,14 @@
 #include "ContentBrowserPage.h"
+#include "../widgets/InstallTargetDialog.h"
+#include "../widgets/OptionalDependenciesDialog.h"
+#include "../widgets/NewInstanceDialog.h"
 #include <QVBoxLayout>
 #include <QHBoxLayout>
 #include <QMessageBox>
 #include <QIcon>
 #include <QSize>
+#include <QNetworkRequest>
+#include <QNetworkReply>
 
 static QString kindTitle(const QString &kind) {
     if (kind == "shader") return "Shaders";
@@ -41,8 +46,6 @@ ContentBrowserPage::ContentBrowserPage(const QString &kind, InstanceManager *ins
     m_instanceCombo = new QComboBox;
     m_instanceCombo->setMinimumWidth(160);
     m_providerCombo = new QComboBox;
-    m_providerCombo->addItem("Modrinth", "modrinth");
-    m_providerCombo->addItem("CurseForge", "curseforge");
     m_searchBox = new QLineEdit;
     m_searchBox->setPlaceholderText(QString("Buscar %1...").arg(kindTitle(kind).toLower()));
     auto *searchBtn = new QPushButton(QIcon(":/icons/search.svg"), "  Buscar");
@@ -57,10 +60,10 @@ ContentBrowserPage::ContentBrowserPage(const QString &kind, InstanceManager *ins
     layout->addLayout(topRow);
 
     m_results = new QListWidget;
-    m_results->setIconSize(QSize(28, 28));
+    m_results->setIconSize(QSize(32, 32));
     layout->addWidget(m_results, 1);
 
-    auto *installBtn = new QPushButton(QIcon(":/icons/accent/download.svg"), "  Instalar en instancia seleccionada");
+    auto *installBtn = new QPushButton(QIcon(":/icons/accent/download.svg"), "  Instalar...");
     installBtn->setProperty("accent", true);
     installBtn->setCursor(Qt::PointingHandCursor);
     layout->addWidget(installBtn);
@@ -71,30 +74,56 @@ ContentBrowserPage::ContentBrowserPage(const QString &kind, InstanceManager *ins
 
     connect(searchBtn, &QPushButton::clicked, this, &ContentBrowserPage::onSearch);
     connect(m_searchBox, &QLineEdit::returnPressed, this, &ContentBrowserPage::onSearch);
+    connect(m_providerCombo, QOverload<int>::of(&QComboBox::currentIndexChanged), this,
+            &ContentBrowserPage::onSearch);
     connect(m_results, &QListWidget::itemDoubleClicked, this,
             [this](QListWidgetItem *item) { installResult(item->data(Qt::UserRole).toInt()); });
     connect(installBtn, &QPushButton::clicked, this, [this]() {
         auto *item = m_results->currentItem();
-        if (item) installResult(item->data(Qt::UserRole).toInt());
+        if (item)
+            installResult(item->data(Qt::UserRole).toInt());
+        else
+            QMessageBox::information(this, "Elegi un resultado", "Selecciona algo de la lista primero");
     });
     connect(m_instances, &InstanceManager::instancesChanged, this, &ContentBrowserPage::refreshInstanceCombo);
 
     refreshInstanceCombo();
+    refreshProviderOptions();
     onSearch();
+}
+
+void ContentBrowserPage::showEvent(QShowEvent *event) {
+    QWidget::showEvent(event);
+    refreshProviderOptions();
+}
+
+void ContentBrowserPage::refreshProviderOptions() {
+    const bool hasCurseForgeKey = !m_settings->curseForgeApiKey().trimmed().isEmpty();
+    const bool alreadyHasCf = m_providerCombo->findData("curseforge") >= 0;
+    if (m_providerCombo->count() > 0 && hasCurseForgeKey == alreadyHasCf) return;
+
+    QString previous = m_providerCombo->currentData().toString();
+    m_providerCombo->clear();
+    m_providerCombo->addItem("Modrinth", "modrinth");
+    if (hasCurseForgeKey) m_providerCombo->addItem("CurseForge", "curseforge");
+    int idx = m_providerCombo->findData(previous);
+    m_providerCombo->setCurrentIndex(idx >= 0 ? idx : 0);
 }
 
 void ContentBrowserPage::refreshInstanceCombo() {
     QString previous = m_instanceCombo->currentData().toString();
     m_instanceCombo->clear();
+    m_instanceCombo->addItem("Todas (sin filtrar)", QString());
     for (const auto &inst : m_instances->instances()) m_instanceCombo->addItem(inst.name, inst.id);
     int idx = m_instanceCombo->findData(previous);
-    if (idx >= 0) m_instanceCombo->setCurrentIndex(idx);
+    m_instanceCombo->setCurrentIndex(idx >= 0 ? idx : 0);
 }
 
 void ContentBrowserPage::onSearch() {
     m_status->setText("Buscando...");
     m_results->clear();
     m_lastResults.clear();
+    const int generation = ++m_searchGeneration;
 
     QString mcVersion, loader;
     Instance *inst = m_instances->find(m_instanceCombo->currentData().toString());
@@ -103,7 +132,8 @@ void ContentBrowserPage::onSearch() {
         loader = modLoaderToString(inst->loader);
     }
 
-    auto cb = [this](bool ok, const QVector<ContentSearchResult> &results, const QString &err) {
+    auto cb = [this, generation](bool ok, const QVector<ContentSearchResult> &results, const QString &err) {
+        if (generation != m_searchGeneration) return;
         if (!ok) {
             m_status->setText("Error: " + err);
             return;
@@ -111,12 +141,13 @@ void ContentBrowserPage::onSearch() {
         m_lastResults = results;
         for (int i = 0; i < results.size(); ++i) {
             const auto &r = results[i];
-            auto *item = new QListWidgetItem(
-                QIcon(QString(":/icons/%1.svg").arg(kindIconFile(m_kind))),
-                QString("%1  —  %2  (%3 descargas)").arg(r.name, r.author).arg(r.downloads));
+            auto *item = new QListWidgetItem(QIcon(QString(":/icons/%1.svg").arg(kindIconFile(m_kind))),
+                                              QString("%1  —  %2  (%3 descargas)").arg(r.name, r.author).arg(
+                                                  r.downloads));
             item->setToolTip(r.description);
             item->setData(Qt::UserRole, i);
             m_results->addItem(item);
+            if (!r.iconUrl.isEmpty()) loadThumbnail(i, generation, r.iconUrl);
         }
         m_status->setText(QString("%1 resultados").arg(results.size()));
     };
@@ -129,37 +160,89 @@ void ContentBrowserPage::onSearch() {
     }
 }
 
+void ContentBrowserPage::loadThumbnail(int row, int generation, const QString &iconUrl) {
+    auto cached = m_iconCache.constFind(iconUrl);
+    if (cached != m_iconCache.constEnd()) {
+        if (generation == m_searchGeneration && row < m_results->count()) m_results->item(row)->setIcon(*cached);
+        return;
+    }
+    auto *reply = m_iconNam.get(QNetworkRequest(QUrl(iconUrl)));
+    connect(reply, &QNetworkReply::finished, this, [this, reply, row, generation, iconUrl]() {
+        reply->deleteLater();
+        if (reply->error() != QNetworkReply::NoError) return;
+        QPixmap pix;
+        if (!pix.loadFromData(reply->readAll())) return;
+        pix = pix.scaled(64, 64, Qt::KeepAspectRatio, Qt::SmoothTransformation);
+        m_iconCache.insert(iconUrl, pix);
+        if (generation == m_searchGeneration && row < m_results->count()) m_results->item(row)->setIcon(pix);
+    });
+}
+
 void ContentBrowserPage::installResult(int index) {
     if (index < 0 || index >= m_lastResults.size()) return;
     const ContentSearchResult result = m_lastResults[index];
 
-    QString instanceId = m_instanceCombo->currentData().toString();
-    Instance *inst = m_instances->find(instanceId);
-    if (!inst) {
-        QMessageBox::information(this, "Elegi una instancia", "Selecciona una instancia para instalar el contenido");
-        return;
-    }
-
-    m_status->setText("Buscando version compatible...");
-    const QString mcVersion = inst->mcVersion;
-    const QString loader = modLoaderToString(inst->loader);
-
-    auto onVersions = [this, result, instanceId](bool ok, const QVector<ContentVersion> &versions,
-                                                   const QString &err) {
-        if (!ok || versions.isEmpty()) {
-            m_status->setText(ok ? "No hay versiones compatibles con esta instancia" : ("Error: " + err));
+    m_status->setText("Buscando instancias compatibles...");
+    m_content->checkCompatibility(result, [this, result](bool ok, const QVector<CompatibleTarget> &targets,
+                                                           const QString &err) {
+        if (!ok) {
+            m_status->setText("Error: " + err);
             return;
         }
-        m_status->setText("Instalando " + result.name + "...");
-        m_content->install(instanceId, result, versions.first(), [this, result](bool iok, const QString &ierr) {
-            m_status->setText(iok ? ("Instalado: " + result.name) : ("Error al instalar: " + ierr));
+        m_status->clear();
+
+        InstallTargetDialog dlg(result.name, targets, this);
+        if (dlg.exec() != QDialog::Accepted) return;
+
+        if (dlg.choice() == InstallTargetDialog::Choice::Existing) {
+            auto target = dlg.selectedTarget();
+            startInstall(target.instanceId, result, target.matchedVersion);
+            return;
+        }
+
+        // Crear nueva instancia y validar que sea compatible con este contenido
+        NewInstanceDialog newDlg(this);
+        if (newDlg.exec() != QDialog::Accepted) return;
+        if (newDlg.instanceName().isEmpty() || newDlg.mcVersion().isEmpty()) {
+            QMessageBox::warning(this, "Datos incompletos", "Ingresa un nombre y elegi una version");
+            return;
+        }
+        Instance &created = m_instances->create(newDlg.instanceName(), newDlg.mcVersion(), newDlg.loader(),
+                                                  newDlg.loaderVersion());
+
+        m_content->checkCompatibility(result, [this, result, created](bool ok2, const QVector<CompatibleTarget> &t2,
+                                                                        const QString &) {
+            if (!ok2) return;
+            for (const auto &t : t2) {
+                if (t.instanceId == created.id) {
+                    startInstall(t.instanceId, result, t.matchedVersion);
+                    return;
+                }
+            }
+            QMessageBox::warning(this, "No compatible",
+                                  QString("La instancia creada (%1 %2) no es compatible con %3. "
+                                          "La instancia queda creada, pero elegi otra version/loader.")
+                                      .arg(created.mcVersion, modLoaderToString(created.loader), result.name));
         });
+    });
+}
+
+void ContentBrowserPage::startInstall(const QString &instanceId, const ContentSearchResult &result,
+                                       const ContentVersion &version) {
+    m_status->setText("Instalando " + result.name + "...");
+
+    auto askOptional = [this, result](const QVector<ContentProjectInfo> &candidates,
+                                       ContentManager::OptionalDecisionCallback resolve) {
+        OptionalDependenciesDialog dlg(result.name, candidates, this);
+        if (dlg.exec() == QDialog::Accepted)
+            resolve(dlg.chosenProjectIds());
+        else
+            resolve({});
     };
 
-    if (result.provider == "curseforge") {
-        m_content->curseforge().setApiKey(m_settings->curseForgeApiKey());
-        m_content->curseforge().getVersions(result.projectId, m_kind, mcVersion, loader, onVersions);
-    } else {
-        m_content->modrinth().getVersions(result.projectId, m_kind, mcVersion, loader, onVersions);
-    }
+    m_content->installWithDependencies(instanceId, result, version, askOptional,
+                                        [this, result](bool ok, const QString &err) {
+                                            m_status->setText(ok ? ("Instalado: " + result.name)
+                                                                  : ("Error al instalar: " + err));
+                                        });
 }
