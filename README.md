@@ -1,5 +1,20 @@
 # Voxelix
 
+[![Build](https://github.com/carontumrotumero/Voxelix/actions/workflows/build.yml/badge.svg)](https://github.com/carontumrotumero/Voxelix/actions/workflows/build.yml)
+[![Latest release](https://img.shields.io/github/v/release/carontumrotumero/Voxelix?label=ultima%20version)](https://github.com/carontumrotumero/Voxelix/releases/latest)
+
+## Descargar
+
+**[⬇ Ultima version (todas las plataformas)](https://github.com/carontumrotumero/Voxelix/releases/latest)**
+
+| Windows | Linux | macOS |
+|---|---|---|
+| [.exe (instalador)](https://github.com/carontumrotumero/Voxelix/releases/latest/download/Voxelix-0.1.0-win64.exe) · [.zip (portable)](https://github.com/carontumrotumero/Voxelix/releases/latest/download/Voxelix-0.1.0-win64.zip) | [.deb](https://github.com/carontumrotumero/Voxelix/releases/latest/download/Voxelix-0.1.0-Linux.deb) · [.tar.gz](https://github.com/carontumrotumero/Voxelix/releases/latest/download/Voxelix-0.1.0-Linux.tar.gz) | [.dmg](https://github.com/carontumrotumero/Voxelix/releases/latest/download/Voxelix-0.1.0-Darwin.dmg) |
+
+Si un link de arriba da 404 (el nombre exacto del archivo cambia con la version), entra
+directo a la pagina de [releases](https://github.com/carontumrotumero/Voxelix/releases/latest)
+y bajate el instalador de tu sistema operativo desde ahi.
+
 Launcher moderno de Minecraft (Qt6 / C++17, mismo stack que Prism Launcher) con:
 
 - Auto-actualizacion via GitHub Releases
