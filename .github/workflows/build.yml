@@ -20,7 +20,7 @@ jobs:
             name: windows
           - os: ubuntu-latest
             name: linux
-          - os: macos-latest
+          - os: macos-14
             name: macos
     runs-on: ${{ matrix.os }}
     steps:
