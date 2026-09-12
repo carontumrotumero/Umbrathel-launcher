@@ -25,6 +25,11 @@ Launcher moderno de Minecraft (Qt6 / C++17, mismo stack que Prism Launcher) con:
   compatibilidad por instancia
 - Builds para Windows, Linux y macOS
 
+> **Nota:** el desarrollo y testeo principal se hace en **macOS** (es donde se
+> prueba cada feature a mano antes de mergear). Windows y Linux compilan y
+> pasan CI en cada push, pero reciben menos verificacion manual — si encontras
+> algo roto ahi, abri un issue.
+
 ## Stack
 
 - **C++17 / Qt6** (Widgets, Network, Concurrent) — sin Electron
